@@ -113,23 +113,41 @@
         /* Hero */
         .hero {
             min-height: 90vh;
-            display: flex;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
             align-items: center;
-            justify-content: center;
-            text-align: center;
+            gap: 4rem;
             padding: 4rem 0;
         }
+        .hero-content {
+            text-align: left;
+        }
         .hero-content h1 {
-            font-size: clamp(3rem, 8vw, 5rem);
+            font-size: clamp(3.5rem, 6vw, 5.5rem);
             font-weight: 800;
             margin-bottom: 1.5rem;
+            line-height: 1.1;
         }
         .hero-content p {
-            font-size: 1.25rem;
+            font-size: 1.35rem;
             color: var(--text-muted);
-            max-width: 600px;
-            margin: 0 auto 2.5rem;
+            max-width: 500px;
+            margin-bottom: 3rem;
         }
+        .hero-visual {
+            position: relative;
+            height: 600px;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+        }
+        .hero-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+        }
+        .hero-visual:hover .hero-img { transform: scale(1.05); }
 
         /* About */
         .about-grid {
@@ -336,13 +354,20 @@
         }
 
         /* Responsive */
+        @media (max-width: 900px) {
+             .hero { grid-template-columns: 1fr; text-align: center; gap: 2rem; padding-top: 2rem; }
+             .hero-content { text-align: center; margin: 0 auto; }
+             .hero-content h1 { font-size: 3rem; }
+             .hero-visual { height: 400px; order: -1; }
+        }
+
         @media (max-width: 768px) {
-            .hero-content h1 { font-size: 3rem; }
             .about-grid { grid-template-columns: 1fr; }
             .admin-layout { flex-direction: column; }
             .admin-sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border-color); overflow-x: auto; display: flex; }
             .sidebar-nav-btn { flex-shrink: 0; width: auto; border-right: none; border-bottom: 3px solid transparent; }
             .sidebar-nav-btn:hover, .sidebar-nav-btn.active { border-right: none; border-bottom-color: var(--primary); }
+            .hero-visual { height: 300px; }
         }
     </style>
 </head>
@@ -351,11 +376,14 @@
     <!-- PUBLIC VIEW -->
     <div id="public-view">
         <!-- Hero -->
-        <header class="hero" id="hero">
-            <div class="container hero-content">
+        <header class="container hero" id="hero">
+            <div class="hero-content fade-in">
                 <h1 id="hero-title" class="text-gradient">Design. Build. Inspire.</h1>
                 <p id="hero-subtitle">Creating digital experiences that matter.</p>
                 <a href="#contact" id="hero-cta" class="btn btn-primary">Let's Talk <i class="ph ph-arrow-right"></i></a>
+            </div>
+            <div class="hero-visual fade-in" style="animation-delay: 0.2s;">
+                 <img id="hero-img" src="" alt="Hero Visual" class="hero-img" style="background: #e2e8f0;">
             </div>
         </header>
 
@@ -468,6 +496,10 @@
                             <label class="form-label">Subtitle</label>
                             <input type="text" id="admin-hero-subtitle" class="form-input">
                         </div>
+                         <div class="form-group">
+                            <label class="form-label">Hero Image URL</label>
+                            <input type="text" id="admin-hero-img" class="form-input" placeholder="https://...">
+                        </div>
                         <div class="form-group">
                             <label class="form-label">CTA Text</label>
                             <input type="text" id="admin-hero-cta" class="form-input">
@@ -481,7 +513,40 @@
                             <label class="form-label">Biography</label>
                             <textarea id="admin-about-bio" class="form-input" style="min-height: 200px;"></textarea>
                         </div>
-                         <!-- Stats management could go here -->
+
+                        <div class="form-group">
+                            <label class="form-label">Skills (comma separated)</label>
+                            <input type="text" id="admin-skills" class="form-input" placeholder="Figma, React, UI/UX...">
+                        </div>
+
+                        <h4>Stats</h4>
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem; margin-bottom:1.5rem;">
+                            <div>
+                                <label class="form-label">Stat 1 Label</label>
+                                <input type="text" id="stat-1-label" class="form-input" placeholder="Years Exp">
+                                <label class="form-label" style="margin-top:0.5rem;">Value</label>
+                                <input type="text" id="stat-1-value" class="form-input" placeholder="5+">
+                            </div>
+                             <div>
+                                <label class="form-label">Stat 2 Label</label>
+                                <input type="text" id="stat-2-label" class="form-input">
+                                <label class="form-label" style="margin-top:0.5rem;">Value</label>
+                                <input type="text" id="stat-2-value" class="form-input">
+                            </div>
+                             <div>
+                                <label class="form-label">Stat 3 Label</label>
+                                <input type="text" id="stat-3-label" class="form-input">
+                                <label class="form-label" style="margin-top:0.5rem;">Value</label>
+                                <input type="text" id="stat-3-value" class="form-input">
+                            </div>
+                             <div>
+                                <label class="form-label">Stat 4 Label</label>
+                                <input type="text" id="stat-4-label" class="form-input">
+                                <label class="form-label" style="margin-top:0.5rem;">Value</label>
+                                <input type="text" id="stat-4-value" class="form-input">
+                            </div>
+                        </div>
+
                         <button onclick="saveAbout()" class="btn btn-primary">Save Changes</button>
                     </div>
                 </div>
@@ -559,7 +624,6 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
         import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
         import { getFirestore, collection, doc, getDocs, getDoc, setDoc, addDoc, updateDoc, deleteDoc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-        import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js";
 
         // --- 1. CONFIGURATION ---
         const firebaseConfig = {
@@ -575,7 +639,6 @@
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         const db = getFirestore(app);
-        const storage = getStorage(app);
 
         // Global State
         let categories = [];
@@ -664,6 +727,17 @@
             document.getElementById('edit-modal').classList.add('hidden');
         };
 
+        // Utility: Escape HTML to prevent XSS
+        function escapeHtml(unsafe) {
+            if (typeof unsafe !== 'string') return unsafe;
+            return unsafe
+                 .replace(/&/g, "&amp;")
+                 .replace(/</g, "&lt;")
+                 .replace(/>/g, "&gt;")
+                 .replace(/"/g, "&quot;")
+                 .replace(/'/g, "&#039;");
+        }
+
         // --- 4. DATA MANAGEMENT ---
 
         window.initDatabase = async () => {
@@ -734,6 +808,7 @@
                     const data = heroDoc.data();
                     document.getElementById('admin-hero-title').value = data.title || "";
                     document.getElementById('admin-hero-subtitle').value = data.subtitle || "";
+                    document.getElementById('admin-hero-img').value = data.heroImageUrl || "";
                     document.getElementById('admin-hero-cta').value = data.ctaText || "";
                 }
 
@@ -742,6 +817,16 @@
                 if (aboutDoc.exists()) {
                     const data = aboutDoc.data();
                     document.getElementById('admin-about-bio').value = data.bio || "";
+                    document.getElementById('admin-skills').value = (data.skills || []).join(', ');
+
+                    if (data.stats && Array.isArray(data.stats)) {
+                        data.stats.forEach((stat, index) => {
+                            if (index < 4) {
+                                document.getElementById(`stat-${index+1}-label`).value = stat.label || "";
+                                document.getElementById(`stat-${index+1}-value`).value = stat.value || "";
+                            }
+                        });
+                    }
                 }
 
                 // 3. Settings
@@ -768,6 +853,7 @@
                 await updateDoc(doc(db, "siteContent", "hero"), {
                     title: document.getElementById('admin-hero-title').value,
                     subtitle: document.getElementById('admin-hero-subtitle').value,
+                    heroImageUrl: document.getElementById('admin-hero-img').value,
                     ctaText: document.getElementById('admin-hero-cta').value
                 });
                 alert("Hero section updated!");
@@ -777,8 +863,20 @@
 
         window.saveAbout = async () => {
             try {
+                const skillsStr = document.getElementById('admin-skills').value;
+                const skills = skillsStr.split(',').map(s => s.trim()).filter(s => s);
+
+                const stats = [];
+                for(let i=1; i<=4; i++) {
+                    const label = document.getElementById(`stat-${i}-label`).value;
+                    const value = document.getElementById(`stat-${i}-value`).value;
+                    if(label || value) stats.push({ label, value });
+                }
+
                 await updateDoc(doc(db, "siteContent", "about"), {
-                    bio: document.getElementById('admin-about-bio').value
+                    bio: document.getElementById('admin-about-bio').value,
+                    skills,
+                    stats
                 });
                 alert("About section updated!");
                 loadPublicData();
@@ -817,11 +915,11 @@
 
                 item.innerHTML = `
                     <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;">
-                        <strong>${msg.name}</strong>
+                        <strong>${escapeHtml(msg.name)}</strong>
                         <span style="font-size:0.8rem; color:var(--text-muted);">${msg.createdAt ? new Date(msg.createdAt.toDate()).toLocaleDateString() : 'Just now'}</span>
                     </div>
-                    <div style="font-size:0.9rem; color:var(--primary); margin-bottom:0.5rem;">${msg.email}</div>
-                    <p style="white-space:pre-wrap; color:var(--text-muted);">${msg.message}</p>
+                    <div style="font-size:0.9rem; color:var(--primary); margin-bottom:0.5rem;">${escapeHtml(msg.email)}</div>
+                    <p style="white-space:pre-wrap; color:var(--text-muted);">${escapeHtml(msg.message)}</p>
                     <div style="margin-top:1rem; display:flex; gap:0.5rem; justify-content:flex-end;">
                         ${!msg.read ? `<button onclick="markAsRead('${doc.id}')" class="btn btn-outline" style="font-size:0.8rem;">Mark Read</button>` : ''}
                         <button onclick="deleteMessage('${doc.id}')" class="btn btn-outline" style="color:red; border-color:red; font-size:0.8rem;">Delete</button>
@@ -868,7 +966,7 @@
                 item.style.justifyContent = "space-between";
                 item.style.alignItems = "center";
                 item.innerHTML = `
-                    <span><strong>${cat.name}</strong> (Order: ${cat.order})</span>
+                    <span><strong>${escapeHtml(cat.name)}</strong> (Order: ${cat.order})</span>
                     <div>
                         <button onclick="deleteCategory('${doc.id}')" class="btn btn-outline" style="color:red; border-color:red; padding: 0.25rem 0.75rem;">Delete</button>
                     </div>
@@ -935,10 +1033,10 @@
                 item.style.background = '#f8fafc';
                 item.innerHTML = `
                     <div style="height:150px; background:#e2e8f0; overflow:hidden;">
-                        <img src="${p.imageUrl}" style="width:100%; height:100%; object-fit:cover;">
+                        <img src="${escapeHtml(p.imageUrl)}" style="width:100%; height:100%; object-fit:cover;">
                     </div>
                     <div style="padding:1rem;">
-                        <h4 style="margin-bottom:0.5rem;">${p.title}</h4>
+                        <h4 style="margin-bottom:0.5rem;">${escapeHtml(p.title)}</h4>
                         <div style="display:flex; gap:0.5rem; margin-top:1rem;">
                             <button onclick="editProject('${doc.id}')" class="btn btn-outline" style="padding:0.25rem 0.5rem; font-size:0.8rem;">Edit</button>
                             <button onclick="deleteProject('${doc.id}')" class="btn btn-outline" style="color:red; border-color:red; padding:0.25rem 0.5rem; font-size:0.8rem;">Del</button>
@@ -980,14 +1078,9 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Image</label>
-                    <div style="display:flex; flex-direction:column; gap:0.5rem;">
-                        <input type="text" id="p-img-url" class="form-input" placeholder="Paste Image URL" value="${data.imageUrl || ''}">
-                        <div style="text-align:center; color:var(--text-muted); font-size:0.8rem;">- OR -</div>
-                        <input type="file" id="p-img-file" class="form-input">
-                        <button type="button" class="btn btn-outline" id="upload-btn" onclick="uploadImage()">Upload to Storage</button>
-                        <span id="upload-status" style="font-size:0.8rem; color:green;"></span>
-                    </div>
+                    <label class="form-label">Image URL</label>
+                    <input type="text" id="p-img-url" class="form-input" placeholder="https://..." value="${data.imageUrl || ''}">
+                    <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.25rem;">Paste a link to your image (e.g. from Imgur, Unsplash, etc).</p>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Description</label>
@@ -1003,25 +1096,6 @@
                 </div>
             `;
         }
-
-        window.uploadImage = async () => {
-            const file = document.getElementById('p-img-file').files[0];
-            if (!file) { alert("Select a file first"); return; }
-
-            const status = document.getElementById('upload-status');
-            status.innerText = "Uploading...";
-
-            try {
-                const storageRef = ref(storage, 'projects/' + Date.now() + '_' + file.name);
-                await uploadBytes(storageRef, file);
-                const url = await getDownloadURL(storageRef);
-                document.getElementById('p-img-url').value = url;
-                status.innerText = "Upload Complete!";
-            } catch (e) {
-                console.error(e);
-                status.innerText = "Error uploading.";
-            }
-        };
 
         window.generateAIDescription = async (event) => {
             const title = document.getElementById('p-title').value;
@@ -1101,6 +1175,7 @@
                     const data = heroDoc.data();
                     document.getElementById('hero-title').innerText = data.title || "Design. Build. Inspire.";
                     document.getElementById('hero-subtitle').innerText = data.subtitle || "Creating digital experiences that matter.";
+                    document.getElementById('hero-img').src = data.heroImageUrl || "https://images.unsplash.com/photo-1558655146-d09347e0b7a8?auto=format&fit=crop&q=80&w=1000";
                     const cta = document.getElementById('hero-cta');
                     cta.innerHTML = `${data.ctaText} <i class="ph ph-arrow-right"></i>`;
                     cta.href = data.ctaLink || "#contact";
