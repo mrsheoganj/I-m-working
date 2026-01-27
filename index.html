@@ -206,35 +206,53 @@
 
         .projects-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
-            gap: 2rem;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem; /* Gap between tiles */
         }
+        /* Instagram-style Project Card */
         .project-card {
-            background: var(--card-bg);
-            border-radius: var(--radius-lg);
-            overflow: hidden;
-            box-shadow: var(--shadow-sm);
-            transition: var(--transition);
-            cursor: pointer;
-        }
-        .project-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-lg); }
-        .project-img {
-            height: 250px;
-            width: 100%;
-            object-fit: cover;
+            position: relative;
             background: #e2e8f0;
+            aspect-ratio: 1 / 1; /* Perfect Square */
+            overflow: hidden;
+            cursor: pointer;
+            border-radius: var(--radius-md);
         }
-        .project-info { padding: 1.5rem; }
-        .project-cat {
-            font-size: 0.75rem;
-            color: var(--primary);
-            text-transform: uppercase;
-            font-weight: 600;
-            margin-bottom: 0.5rem;
-            display: block;
+        .project-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.3s ease;
         }
-        .project-title { font-size: 1.25rem; font-weight: 600; margin-bottom: 0.5rem; }
-        .project-desc { color: var(--text-muted); font-size: 0.9rem; }
+        .project-card:hover .project-img { transform: scale(1.05); }
+
+        /* Overlay on Hover */
+        .project-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.4);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            color: white;
+            text-align: center;
+            padding: 1rem;
+        }
+        .project-card:hover .project-overlay { opacity: 1; }
+        .project-overlay-title { font-weight: 700; font-size: 1.25rem; margin-bottom: 0.5rem; }
+        .project-overlay-cat { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.8; }
+
+        @media (min-width: 1024px) {
+             .projects-grid { grid-template-columns: repeat(4, 1fr); }
+        }
+        @media (max-width: 768px) {
+            .projects-grid { grid-template-columns: repeat(3, 1fr); gap: 2px; }
+            .project-card { border-radius: 0; } /* Flush on mobile */
+            .project-overlay { display: none; } /* No hover on mobile usually */
+        }
 
         /* Contact */
         .contact-wrapper {
@@ -368,6 +386,14 @@
             .sidebar-nav-btn { flex-shrink: 0; width: auto; border-right: none; border-bottom: 3px solid transparent; }
             .sidebar-nav-btn:hover, .sidebar-nav-btn.active { border-right: none; border-bottom-color: var(--primary); }
             .hero-visual { height: 300px; }
+
+            /* Admin table/list adjustments for mobile */
+            .image-row { flex-direction: column; }
+            .image-row button { width: 100%; justify-content: center; }
+
+            .projects-grid { grid-template-columns: repeat(3, 1fr); gap: 2px; }
+            .project-card { border-radius: 0; }
+            .project-overlay { display: none; }
         }
     </style>
 </head>
@@ -421,29 +447,68 @@
         </section>
 
         <!-- Contact -->
-        <section id="contact" class="container" style="padding: var(--section-spacing) 2rem; padding-bottom: 8rem;">
+        <section id="contact" class="container" style="padding: var(--section-spacing) 2rem;">
             <h2 class="section-title">Get In Touch</h2>
             <div class="contact-wrapper">
-                <form id="contact-form">
-                    <div class="form-group">
-                        <label class="form-label">Name</label>
-                        <input type="text" class="form-input" id="contact-name" required placeholder="John Doe">
+                <div class="contact-info-card fade-in">
+                    <h3 style="margin-bottom:1.5rem; font-size:1.5rem;">Let's work together.</h3>
+                    <p style="color:var(--text-muted); margin-bottom:2rem;">Have a project in mind? Reach out and let's create something amazing.</p>
+
+                    <div style="display:flex; flex-direction:column; gap:1.5rem;">
+                        <div style="display:flex; align-items:center; gap:1rem;">
+                            <div style="width:40px; height:40px; background:#eff6ff; border-radius:50%; display:flex; align-items:center; justify-content:center; color:var(--primary);">
+                                <i class="ph ph-envelope-simple" style="font-size:1.25rem;"></i>
+                            </div>
+                            <div>
+                                <div style="font-size:0.8rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Email</div>
+                                <div id="public-email" style="font-weight:500;">hello@example.com</div>
+                            </div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:1rem;">
+                            <div style="width:40px; height:40px; background:#eff6ff; border-radius:50%; display:flex; align-items:center; justify-content:center; color:var(--primary);">
+                                <i class="ph ph-map-pin" style="font-size:1.25rem;"></i>
+                            </div>
+                            <div>
+                                <div style="font-size:0.8rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Location</div>
+                                <div id="public-address" style="font-weight:500;">City, Country</div>
+                            </div>
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label class="form-label">Email</label>
-                        <input type="email" class="form-input" id="contact-email" required placeholder="john@example.com">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Message</label>
-                        <textarea class="form-input" id="contact-message" required placeholder="Tell me about your project..."></textarea>
-                    </div>
-                    <button type="submit" class="btn btn-primary" style="width: 100%;">Send Message</button>
-                </form>
+                </div>
+
+                <div class="contact-form-card fade-in" style="animation-delay:0.2s;">
+                    <form id="contact-form">
+                        <div class="form-group">
+                            <label class="form-label">Name</label>
+                            <input type="text" class="form-input" id="contact-name" required placeholder="John Doe">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-input" id="contact-email" required placeholder="john@example.com">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Message</label>
+                            <textarea class="form-input" id="contact-message" required placeholder="Tell me about your project..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%;">Send Message</button>
+                    </form>
+                </div>
             </div>
         </section>
 
-        <footer style="text-align: center; padding: 2rem; color: var(--text-muted); border-top: 1px solid var(--border-color);">
-            <p>&copy; <span id="year"></span> <span id="footer-name">PK Design</span>. All rights reserved.</p>
+        <footer style="background: white; border-top: 1px solid var(--border-color); padding: 4rem 2rem;">
+            <div class="container" style="display:flex; flex-direction:column; align-items:center; text-align:center; gap:2rem;">
+                <div>
+                    <h3 id="footer-logo" style="font-size:1.5rem; font-weight:800; margin-bottom:0.5rem;" class="text-gradient">Brand</h3>
+                    <p style="color:var(--text-muted);">Crafting digital experiences.</p>
+                </div>
+
+                <div id="footer-socials" style="display:flex; gap:1.5rem;">
+                    <!-- Social Icons -->
+                </div>
+
+                <p style="color:var(--text-muted); font-size:0.9rem;">&copy; <span id="year"></span> <span id="footer-name">Name</span>. All rights reserved.</p>
+            </div>
         </footer>
     </div>
 
@@ -586,6 +651,45 @@
                     <h2>Settings</h2>
 
                     <div class="admin-card" style="margin-top: 2rem;">
+                        <h3>Profile & Contact Info</h3>
+                        <p style="color: var(--text-muted); margin-bottom: 1rem;">This information appears in the footer and contact section.</p>
+                        <div class="form-group">
+                            <label class="form-label">Display Name (Brand Name)</label>
+                            <input type="text" id="admin-profile-name" class="form-input">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Public Email</label>
+                            <input type="email" id="admin-profile-email" class="form-input">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Address / Location</label>
+                            <input type="text" id="admin-profile-address" class="form-input">
+                        </div>
+
+                        <h4 style="margin-top:1.5rem; margin-bottom:0.5rem;">Social Media Links</h4>
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem;">
+                            <div class="form-group">
+                                <label class="form-label">LinkedIn</label>
+                                <input type="text" id="admin-social-linkedin" class="form-input" placeholder="https://...">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Twitter / X</label>
+                                <input type="text" id="admin-social-twitter" class="form-input" placeholder="https://...">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Instagram</label>
+                                <input type="text" id="admin-social-instagram" class="form-input" placeholder="https://...">
+                            </div>
+                             <div class="form-group">
+                                <label class="form-label">GitHub</label>
+                                <input type="text" id="admin-social-github" class="form-input" placeholder="https://...">
+                            </div>
+                        </div>
+
+                        <button onclick="saveProfile()" class="btn btn-primary">Save Profile</button>
+                    </div>
+
+                    <div class="admin-card">
                         <h3>AI Configuration</h3>
                         <p style="color: var(--text-muted); margin-bottom: 1rem;">Enter your Google Gemini API Key to enable auto-descriptions.</p>
                         <div class="form-group">
@@ -615,6 +719,17 @@
                 <button onclick="closeModal()" class="btn btn-outline">Cancel</button>
                 <button id="modal-save-btn" class="btn btn-primary">Save</button>
             </div>
+        </div>
+    </div>
+
+    <!-- Public Project Detail Modal -->
+    <div id="project-modal" class="modal-overlay hidden" style="z-index:3000;">
+        <div class="login-box" style="max-width: 900px; width: 95%; max-height: 90vh; overflow-y: auto; text-align: left; padding: 0;">
+             <button onclick="closeProjectModal()" style="position:absolute; top:1rem; right:1rem; background:rgba(0,0,0,0.5); color:white; border-radius:50%; width:32px; height:32px; display:flex; align-items:center; justify-content:center; z-index:10;"><i class="ph ph-x"></i></button>
+
+             <div id="project-modal-content">
+                 <!-- Dynamic Content -->
+             </div>
         </div>
     </div>
 
@@ -727,6 +842,55 @@
             document.getElementById('edit-modal').classList.add('hidden');
         };
 
+        window.closeProjectModal = () => {
+             document.getElementById('project-modal').classList.add('hidden');
+        };
+
+        window.openProjectModal = (id) => {
+            const project = projects.find(p => p.id === id);
+            if(!project) return;
+
+            const modal = document.getElementById('project-modal');
+            const content = document.getElementById('project-modal-content');
+
+            // Prepare Images
+            let images = project.images || [];
+            if(images.length === 0 && project.imageUrl) images = [project.imageUrl];
+
+            const galleryHtml = images.map(img => `<img src="${escapeHtml(img)}" style="width:100%; border-radius:4px; margin-bottom:1rem;">`).join('');
+
+            // Layout based on Case Study Mode
+            if (project.caseStudyMode) {
+                // Article Layout
+                content.innerHTML = `
+                    <div style="padding: 3rem 2rem;">
+                         <span style="color:var(--primary); font-weight:600; text-transform:uppercase; font-size:0.9rem;">${project.category}</span>
+                         <h2 style="font-size:2.5rem; margin-bottom:1.5rem; line-height:1.2;">${escapeHtml(project.title)}</h2>
+                         <div style="margin-bottom:2rem; font-size:1.1rem; line-height:1.8; color:var(--text-muted); white-space:pre-wrap;">${escapeHtml(project.description)}</div>
+                         <div style="display:grid; gap:2rem;">
+                            ${galleryHtml}
+                         </div>
+                    </div>
+                `;
+            } else {
+                // Simple Carousel/Gallery Layout (Split or Stack)
+                content.innerHTML = `
+                    <div style="display:grid; grid-template-columns: 1fr; gap:0;">
+                        <div style="background:black; min-height:300px; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:1rem;">
+                            ${galleryHtml}
+                        </div>
+                        <div style="padding: 2rem;">
+                            <span style="color:var(--primary); font-weight:600; text-transform:uppercase; font-size:0.8rem;">${project.category}</span>
+                            <h2 style="font-size:1.5rem; margin-bottom:1rem;">${escapeHtml(project.title)}</h2>
+                            <p style="color:var(--text-muted); line-height:1.6; white-space:pre-wrap;">${escapeHtml(project.description)}</p>
+                        </div>
+                    </div>
+                `;
+            }
+
+            modal.classList.remove('hidden');
+        };
+
         // Utility: Escape HTML to prevent XSS
         function escapeHtml(unsafe) {
             if (typeof unsafe !== 'string') return unsafe;
@@ -761,6 +925,18 @@
                         { label: "Awards", value: "12" }
                     ],
                     skills: ["Figma", "Photoshop", "React", "Webflow", "UI/UX", "Branding"]
+                });
+
+                await setDoc(doc(db, "siteContent", "profile"), {
+                    name: "PK Design",
+                    email: "hello@pkdesign.com",
+                    address: "San Francisco, CA",
+                    socials: {
+                        linkedin: "https://linkedin.com",
+                        twitter: "https://twitter.com",
+                        instagram: "https://instagram.com",
+                        github: "https://github.com"
+                    }
                 });
 
                 // 2. Categories
@@ -829,13 +1005,28 @@
                     }
                 }
 
-                // 3. Settings
+                // 3. Settings & Profile
                 const settingsDoc = await getDoc(doc(db, "settings", "global"));
                 if (settingsDoc.exists()) {
                      const data = settingsDoc.data();
                      if(document.getElementById('admin-api-key')) {
                         document.getElementById('admin-api-key').value = data.googleApiKey || "";
                      }
+                }
+
+                const profileDoc = await getDoc(doc(db, "siteContent", "profile"));
+                if (profileDoc.exists()) {
+                    const data = profileDoc.data();
+                    document.getElementById('admin-profile-name').value = data.name || "";
+                    document.getElementById('admin-profile-email').value = data.email || "";
+                    document.getElementById('admin-profile-address').value = data.address || "";
+
+                    if(data.socials) {
+                        document.getElementById('admin-social-linkedin').value = data.socials.linkedin || "";
+                        document.getElementById('admin-social-twitter').value = data.socials.twitter || "";
+                        document.getElementById('admin-social-instagram').value = data.socials.instagram || "";
+                        document.getElementById('admin-social-github').value = data.socials.github || "";
+                    }
                 }
 
                 // Load Categories and Projects for other tabs
@@ -890,6 +1081,24 @@
                 }, { merge: true });
                 alert("Settings updated!");
             } catch (e) { console.error(e); alert("Error saving settings"); }
+        };
+
+        window.saveProfile = async () => {
+            try {
+                await setDoc(doc(db, "siteContent", "profile"), {
+                    name: document.getElementById('admin-profile-name').value,
+                    email: document.getElementById('admin-profile-email').value,
+                    address: document.getElementById('admin-profile-address').value,
+                    socials: {
+                        linkedin: document.getElementById('admin-social-linkedin').value,
+                        twitter: document.getElementById('admin-social-twitter').value,
+                        instagram: document.getElementById('admin-social-instagram').value,
+                        github: document.getElementById('admin-social-github').value
+                    }
+                }, { merge: true });
+                alert("Profile updated!");
+                loadPublicData();
+            } catch (e) { console.error(e); alert("Error saving profile"); }
         };
 
         // --- 9. MESSAGES MANAGEMENT ---
@@ -1066,6 +1275,20 @@
             document.getElementById('modal-title').innerText = data.title ? "Edit Project" : "New Project";
             const catsOptions = categories.map(c => `<option value="${c.name}" ${data.category === c.name ? 'selected' : ''}>${c.name}</option>`).join('');
 
+            // Handle legacy single image vs new array
+            let images = data.images || [];
+            if (images.length === 0 && data.imageUrl) images = [data.imageUrl];
+
+            // Convert images array to HTML rows
+            const imagesHtml = images.map(img => `
+                <div class="image-row" style="display:flex; gap:0.5rem; margin-bottom:0.5rem;">
+                    <input type="text" class="form-input p-img-input" value="${img}" placeholder="Image URL">
+                    <button type="button" class="btn btn-outline" onclick="moveImage(this, -1)">⬆</button>
+                    <button type="button" class="btn btn-outline" onclick="moveImage(this, 1)">⬇</button>
+                    <button type="button" class="btn btn-outline" style="color:red;" onclick="removeImage(this)">✖</button>
+                </div>
+            `).join('');
+
             document.getElementById('modal-content').innerHTML = `
                 <div class="form-group">
                     <label class="form-label">Title</label>
@@ -1077,11 +1300,16 @@
                         ${catsOptions}
                     </select>
                 </div>
+
                 <div class="form-group">
-                    <label class="form-label">Image URL</label>
-                    <input type="text" id="p-img-url" class="form-input" placeholder="https://..." value="${data.imageUrl || ''}">
-                    <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.25rem;">Paste a link to your image (e.g. from Imgur, Unsplash, etc).</p>
+                    <label class="form-label">Project Images</label>
+                    <div id="p-images-container">
+                        ${imagesHtml}
+                    </div>
+                    <button type="button" class="btn btn-outline" onclick="addImageRow()" style="width:100%; margin-top:0.5rem;">+ Add Image URL</button>
+                    <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.5rem;">First image will be the cover.</p>
                 </div>
+
                 <div class="form-group">
                     <label class="form-label">Description</label>
                     <textarea id="p-desc" class="form-input" style="min-height:100px;">${data.description || ''}</textarea>
@@ -1089,13 +1317,47 @@
                         <i class="ph ph-sparkle"></i> Generate with AI
                     </button>
                 </div>
-                <div class="form-group">
+                <div class="form-group" style="display:flex; gap:2rem;">
                     <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
-                        <input type="checkbox" id="p-featured" ${data.featured ? 'checked' : ''}> Featured Project
+                        <input type="checkbox" id="p-featured" ${data.featured ? 'checked' : ''}> Featured
+                    </label>
+                    <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+                        <input type="checkbox" id="p-casestudy" ${data.caseStudyMode ? 'checked' : ''}> Case Study Mode
                     </label>
                 </div>
             `;
         }
+
+        window.addImageRow = () => {
+            const container = document.getElementById('p-images-container');
+            const div = document.createElement('div');
+            div.className = 'image-row';
+            div.style.cssText = "display:flex; gap:0.5rem; margin-bottom:0.5rem;";
+            div.innerHTML = `
+                <input type="text" class="form-input p-img-input" placeholder="Image URL">
+                <button type="button" class="btn btn-outline" onclick="moveImage(this, -1)">⬆</button>
+                <button type="button" class="btn btn-outline" onclick="moveImage(this, 1)">⬇</button>
+                <button type="button" class="btn btn-outline" style="color:red;" onclick="removeImage(this)">✖</button>
+            `;
+            container.appendChild(div);
+        };
+
+        window.removeImage = (btn) => {
+            btn.parentElement.remove();
+        };
+
+        window.moveImage = (btn, dir) => {
+            const row = btn.parentElement;
+            const container = row.parentElement;
+            const siblings = Array.from(container.children);
+            const idx = siblings.indexOf(row);
+
+            if (dir === -1 && idx > 0) {
+                container.insertBefore(row, siblings[idx-1]);
+            } else if (dir === 1 && idx < siblings.length - 1) {
+                container.insertBefore(row, siblings[idx+1].nextSibling);
+            }
+        };
 
         window.generateAIDescription = async (event) => {
             const title = document.getElementById('p-title').value;
@@ -1137,11 +1399,16 @@
         async function saveProject(id) {
             const title = document.getElementById('p-title').value;
             const category = document.getElementById('p-category').value;
-            const imageUrl = document.getElementById('p-img-url').value;
             const description = document.getElementById('p-desc').value;
             const featured = document.getElementById('p-featured').checked;
+            const caseStudyMode = document.getElementById('p-casestudy').checked;
 
-            const data = { title, category, imageUrl, description, featured };
+            // Gather images
+            const imageInputs = document.querySelectorAll('.p-img-input');
+            const images = Array.from(imageInputs).map(i => i.value.trim()).filter(url => url);
+            const imageUrl = images.length > 0 ? images[0] : ""; // Legacy support
+
+            const data = { title, category, imageUrl, images, description, featured, caseStudyMode };
 
             try {
                 if (id) {
@@ -1203,7 +1470,39 @@
                     ).join('');
                 }
 
-                // 3. Categories
+                // 3. Profile & Footer
+                const profileDoc = await getDoc(doc(db, "siteContent", "profile"));
+                if (profileDoc.exists()) {
+                    const data = profileDoc.data();
+                    document.getElementById('public-email').innerText = data.email || "";
+                    document.getElementById('public-address').innerText = data.address || "";
+                    document.getElementById('footer-name').innerText = data.name || "PK Design";
+                    document.getElementById('footer-logo').innerText = data.name || "PK Design";
+
+                    // Socials
+                    const socialContainer = document.getElementById('footer-socials');
+                    socialContainer.innerHTML = "";
+                    if(data.socials) {
+                        const icons = {
+                            linkedin: "linkedin-logo",
+                            twitter: "twitter-logo",
+                            instagram: "instagram-logo",
+                            github: "github-logo"
+                        };
+
+                        Object.entries(data.socials).forEach(([key, url]) => {
+                            if(url) {
+                                socialContainer.innerHTML += `
+                                    <a href="${url}" target="_blank" style="color:var(--text-muted); font-size:1.5rem; transition:var(--transition);">
+                                        <i class="ph ph-${icons[key] || 'link'}"></i>
+                                    </a>
+                                `;
+                            }
+                        });
+                    }
+                }
+
+                // 4. Categories
                 const catQuery = query(collection(db, "categories"), orderBy("order"));
                 const catSnapshot = await getDocs(catQuery);
                 categories = [];
@@ -1256,16 +1555,20 @@
 
         function renderProjects(projList) {
             const grid = document.getElementById('projects-grid');
-            grid.innerHTML = projList.map(p => `
-                <div class="project-card fade-in">
-                    <img src="${p.imageUrl}" class="project-img" alt="${p.title}" loading="lazy">
-                    <div class="project-info">
-                        <span class="project-cat">${p.category}</span>
-                        <h3 class="project-title">${p.title}</h3>
-                        <p class="project-desc">${p.description}</p>
+            grid.innerHTML = projList.map(p => {
+                // Determine cover image (legacy or new array)
+                let cover = p.imageUrl;
+                if (p.images && p.images.length > 0) cover = p.images[0];
+
+                return `
+                <div class="project-card fade-in" onclick="openProjectModal('${p.id}')">
+                    <img src="${escapeHtml(cover)}" class="project-img" alt="${escapeHtml(p.title)}" loading="lazy">
+                    <div class="project-overlay">
+                        <h3 class="project-overlay-title">${escapeHtml(p.title)}</h3>
+                        <span class="project-overlay-cat">${p.category}</span>
                     </div>
                 </div>
-            `).join('');
+            `}).join('');
         }
 
         // --- 10. CONTACT FORM ---
