@@ -1,0 +1,58 @@
+---------------------------------------------------------
+FIREBASE FIRESTORE RULES
+---------------------------------------------------------
+Copy and paste this into your Firebase Console > Firestore Database > Rules
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper function to check if user is authenticated (Admin)
+    function isAdmin() {
+      return request.auth != null;
+    }
+
+    // Public Content: Everyone can read, Only Admin can write
+    match /siteContent/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /categories/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /projects/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Messages: Public can create, Only Admin can read/manage
+    match /messages/{docId} {
+      allow create: if true;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Settings: Only Admin can read/write (contains API Keys)
+    match /settings/{docId} {
+      allow read, write: if isAdmin();
+    }
+  }
+}
+
+---------------------------------------------------------
+FIREBASE STORAGE RULES
+---------------------------------------------------------
+Copy and paste this into your Firebase Console > Storage > Rules
+
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      // Public can view images
+      allow read: if true;
+      // Only Admin can upload/delete images
+      allow write: if request.auth != null;
+    }
+  }
+}

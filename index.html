@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio</title>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <style>
+        :root {
+            /* Colors */
+            --bg-color: #f8fafc; /* Slate 50 */
+            --text-main: #0f172a; /* Slate 900 */
+            --text-muted: #64748b; /* Slate 500 */
+            --card-bg: #ffffff;
+            --border-color: #e2e8f0; /* Slate 200 */
+
+            /* Brand */
+            --primary: #3b82f6;
+            --accent-gradient: linear-gradient(135deg, #8b5cf6 0%, #3b82f6 100%);
+
+            /* Spacing */
+            --container-width: 1200px;
+            --section-spacing: 6rem;
+
+            /* Radius & Shadows */
+            --radius-md: 12px;
+            --radius-lg: 20px;
+            --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+
+            /* Transitions */
+            --transition: all 0.3s ease;
+        }
+
+        /* Reset & Base */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        a { text-decoration: none; color: inherit; transition: var(--transition); }
+        button { cursor: pointer; border: none; font-family: inherit; transition: var(--transition); }
+        input, textarea, select { font-family: inherit; outline: none; }
+
+        .container {
+            max-width: var(--container-width);
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        .hidden { display: none !important; }
+        .fade-in { animation: fadeIn 0.5s ease forwards; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Typography */
+        h1, h2, h3, h4 { line-height: 1.2; letter-spacing: -0.02em; }
+        .text-gradient {
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .section-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 3rem;
+            text-align: center;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px;
+            font-weight: 500;
+            font-size: 1rem;
+        }
+        .btn-primary {
+            background: var(--accent-gradient);
+            color: white;
+            box-shadow: 0 4px 14px 0 rgba(139, 92, 246, 0.4);
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px 0 rgba(139, 92, 246, 0.6); }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+        }
+        .btn-outline:hover { border-color: var(--text-muted); }
+
+        /* --- Public View --- */
+
+        /* Hero */
+        .hero {
+            min-height: 90vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 4rem 0;
+        }
+        .hero-content h1 {
+            font-size: clamp(3rem, 8vw, 5rem);
+            font-weight: 800;
+            margin-bottom: 1.5rem;
+        }
+        .hero-content p {
+            font-size: 1.25rem;
+            color: var(--text-muted);
+            max-width: 600px;
+            margin: 0 auto 2.5rem;
+        }
+
+        /* About */
+        .about-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: start;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+        .stat-card {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+            text-align: center;
+        }
+        .stat-number {
+            display: block;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        .stat-label {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* Portfolio */
+        .filter-nav {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 3rem;
+            flex-wrap: wrap;
+        }
+        .filter-btn {
+            padding: 0.5rem 1.5rem;
+            border-radius: 9999px;
+            background: transparent;
+            color: var(--text-muted);
+            font-weight: 500;
+            transition: var(--transition);
+        }
+        .filter-btn.active, .filter-btn:hover {
+            background: white;
+            color: var(--text-main);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .projects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 2rem;
+        }
+        .project-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+            transition: var(--transition);
+            cursor: pointer;
+        }
+        .project-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-lg); }
+        .project-img {
+            height: 250px;
+            width: 100%;
+            object-fit: cover;
+            background: #e2e8f0;
+        }
+        .project-info { padding: 1.5rem; }
+        .project-cat {
+            font-size: 0.75rem;
+            color: var(--primary);
+            text-transform: uppercase;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+        .project-title { font-size: 1.25rem; font-weight: 600; margin-bottom: 0.5rem; }
+        .project-desc { color: var(--text-muted); font-size: 0.9rem; }
+
+        /* Contact */
+        .contact-wrapper {
+            max-width: 600px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            padding: 3rem;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+        }
+        .form-group { margin-bottom: 1.5rem; }
+        .form-label { display: block; margin-bottom: 0.5rem; font-weight: 500; font-size: 0.9rem; }
+        .form-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            font-size: 1rem;
+            transition: var(--transition);
+        }
+        .form-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+        textarea.form-input { min-height: 150px; resize: vertical; }
+
+        /* --- Admin Panel --- */
+        #admin-panel {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: #f1f5f9;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .admin-header {
+            background: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .admin-logo { font-weight: 700; font-size: 1.25rem; display: flex; align-items: center; gap: 0.5rem; }
+
+        .admin-layout {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .admin-sidebar {
+            width: 250px;
+            background: white;
+            border-right: 1px solid var(--border-color);
+            padding: 1.5rem 0;
+        }
+        .sidebar-nav-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            width: 100%;
+            padding: 0.75rem 1.5rem;
+            text-align: left;
+            background: transparent;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+        .sidebar-nav-btn:hover, .sidebar-nav-btn.active {
+            background: #f1f5f9;
+            color: var(--primary);
+            border-right: 3px solid var(--primary);
+        }
+
+        .admin-content {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+
+        .admin-section { display: none; }
+        .admin-section.active { display: block; animation: fadeIn 0.3s ease; }
+
+        .admin-card {
+            background: white;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .admin-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        /* Admin Login Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            backdrop-filter: blur(5px);
+        }
+        .login-box {
+            background: white;
+            padding: 3rem;
+            border-radius: var(--radius-lg);
+            width: 100%;
+            max-width: 400px;
+            box-shadow: var(--shadow-lg);
+            text-align: center;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero-content h1 { font-size: 3rem; }
+            .about-grid { grid-template-columns: 1fr; }
+            .admin-layout { flex-direction: column; }
+            .admin-sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border-color); overflow-x: auto; display: flex; }
+            .sidebar-nav-btn { flex-shrink: 0; width: auto; border-right: none; border-bottom: 3px solid transparent; }
+            .sidebar-nav-btn:hover, .sidebar-nav-btn.active { border-right: none; border-bottom-color: var(--primary); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- PUBLIC VIEW -->
+    <div id="public-view">
+        <!-- Hero -->
+        <header class="hero" id="hero">
+            <div class="container hero-content">
+                <h1 id="hero-title" class="text-gradient">Design. Build. Inspire.</h1>
+                <p id="hero-subtitle">Creating digital experiences that matter.</p>
+                <a href="#contact" id="hero-cta" class="btn btn-primary">Let's Talk <i class="ph ph-arrow-right"></i></a>
+            </div>
+        </header>
+
+        <!-- About -->
+        <section id="about" class="container" style="padding: var(--section-spacing) 2rem;">
+            <div class="about-grid">
+                <div>
+                    <h2 class="section-title" style="text-align: left;">About Me</h2>
+                    <div id="about-text" style="color: var(--text-muted); margin-bottom: 2rem;">
+                        <!-- Dynamic Content -->
+                        Loading bio...
+                    </div>
+                    <div class="skills-list" id="skills-list">
+                        <!-- Dynamic Skills -->
+                    </div>
+                </div>
+                <div class="stats-grid" id="stats-grid">
+                    <!-- Dynamic Stats -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Portfolio -->
+        <section id="portfolio" class="container" style="padding: var(--section-spacing) 2rem;">
+            <h2 class="section-title">Selected Work</h2>
+
+            <nav class="filter-nav" id="category-filters">
+                <button class="filter-btn active" data-cat="all">All</button>
+                <!-- Dynamic Categories -->
+            </nav>
+
+            <div class="projects-grid" id="projects-grid">
+                <!-- Dynamic Projects -->
+            </div>
+        </section>
+
+        <!-- Contact -->
+        <section id="contact" class="container" style="padding: var(--section-spacing) 2rem; padding-bottom: 8rem;">
+            <h2 class="section-title">Get In Touch</h2>
+            <div class="contact-wrapper">
+                <form id="contact-form">
+                    <div class="form-group">
+                        <label class="form-label">Name</label>
+                        <input type="text" class="form-input" id="contact-name" required placeholder="John Doe">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-input" id="contact-email" required placeholder="john@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Message</label>
+                        <textarea class="form-input" id="contact-message" required placeholder="Tell me about your project..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Send Message</button>
+                </form>
+            </div>
+        </section>
+
+        <footer style="text-align: center; padding: 2rem; color: var(--text-muted); border-top: 1px solid var(--border-color);">
+            <p>&copy; <span id="year"></span> <span id="footer-name">PK Design</span>. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <!-- ADMIN LOGIN (Hidden) -->
+    <div id="admin-login-modal" class="modal-overlay hidden">
+        <div class="login-box">
+            <h2 style="margin-bottom: 1.5rem;">Admin Access</h2>
+            <form id="login-form">
+                <div class="form-group" style="text-align: left;">
+                    <label class="form-label">Email</label>
+                    <input type="email" id="login-email" class="form-input" required>
+                </div>
+                <div class="form-group" style="text-align: left;">
+                    <label class="form-label">Password</label>
+                    <input type="password" id="login-password" class="form-input" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Login</button>
+                <p id="login-error" style="color: red; margin-top: 1rem; font-size: 0.9rem;"></p>
+            </form>
+        </div>
+    </div>
+
+    <!-- ADMIN DASHBOARD (Hidden) -->
+    <div id="admin-panel" class="hidden">
+        <header class="admin-header">
+            <div class="admin-logo"><i class="ph ph-cube"></i> Admin Panel</div>
+            <button id="logout-btn" class="btn btn-outline" style="font-size: 0.875rem; padding: 0.5rem 1rem;">Logout</button>
+        </header>
+        <div class="admin-layout">
+            <nav class="admin-sidebar">
+                <button class="sidebar-nav-btn active" onclick="switchTab('content')"><i class="ph ph-article"></i> Site Content</button>
+                <button class="sidebar-nav-btn" onclick="switchTab('gallery')"><i class="ph ph-image"></i> Categories</button>
+                <button class="sidebar-nav-btn" onclick="switchTab('projects')"><i class="ph ph-briefcase"></i> Projects</button>
+                <button class="sidebar-nav-btn" onclick="switchTab('messages')"><i class="ph ph-envelope"></i> Messages</button>
+                <button class="sidebar-nav-btn" onclick="switchTab('settings')"><i class="ph ph-gear"></i> Settings</button>
+            </nav>
+            <main class="admin-content">
+                <!-- Tab: Content -->
+                <div id="tab-content" class="admin-section active">
+                    <h2>Site Content</h2>
+                    <p style="color: var(--text-muted); margin-bottom: 2rem;">Manage your hero and about section.</p>
+
+                    <div class="admin-card">
+                        <h3>Hero Section</h3>
+                        <div class="form-group" style="margin-top: 1rem;">
+                            <label class="form-label">Main Title</label>
+                            <input type="text" id="admin-hero-title" class="form-input">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Subtitle</label>
+                            <input type="text" id="admin-hero-subtitle" class="form-input">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">CTA Text</label>
+                            <input type="text" id="admin-hero-cta" class="form-input">
+                        </div>
+                        <button onclick="saveHero()" class="btn btn-primary">Save Changes</button>
+                    </div>
+
+                     <div class="admin-card">
+                        <h3>About Section</h3>
+                        <div class="form-group" style="margin-top: 1rem;">
+                            <label class="form-label">Biography</label>
+                            <textarea id="admin-about-bio" class="form-input" style="min-height: 200px;"></textarea>
+                        </div>
+                         <!-- Stats management could go here -->
+                        <button onclick="saveAbout()" class="btn btn-primary">Save Changes</button>
+                    </div>
+                </div>
+
+                <!-- Tab: Gallery (Categories) -->
+                <div id="tab-gallery" class="admin-section">
+                    <div class="admin-card-header">
+                        <h2>Categories</h2>
+                        <button class="btn btn-primary" onclick="showAddCategoryModal()"><i class="ph ph-plus"></i> New Category</button>
+                    </div>
+                    <div id="admin-category-list">
+                        <!-- List of categories -->
+                    </div>
+                </div>
+
+                <!-- Tab: Projects -->
+                <div id="tab-projects" class="admin-section">
+                    <div class="admin-card-header">
+                        <h2>Projects</h2>
+                        <button class="btn btn-primary" onclick="showAddProjectModal()"><i class="ph ph-plus"></i> New Project</button>
+                    </div>
+                    <div id="admin-project-list" class="projects-grid" style="grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));">
+                        <!-- List of projects -->
+                    </div>
+                </div>
+
+                <!-- Tab: Messages -->
+                <div id="tab-messages" class="admin-section">
+                    <h2>Messages</h2>
+                    <div id="admin-messages-list" style="margin-top: 2rem;">
+                        <!-- List of messages -->
+                    </div>
+                </div>
+
+                <!-- Tab: Settings -->
+                <div id="tab-settings" class="admin-section">
+                    <h2>Settings</h2>
+
+                    <div class="admin-card" style="margin-top: 2rem;">
+                        <h3>AI Configuration</h3>
+                        <p style="color: var(--text-muted); margin-bottom: 1rem;">Enter your Google Gemini API Key to enable auto-descriptions.</p>
+                        <div class="form-group">
+                            <label class="form-label">Google Gemini API Key</label>
+                            <input type="password" id="admin-api-key" class="form-input" placeholder="AIzaSy...">
+                        </div>
+                        <button onclick="saveSettings()" class="btn btn-primary">Save Settings</button>
+                    </div>
+
+                    <div class="admin-card">
+                        <h3>Database Management</h3>
+                        <p style="color: var(--text-muted); margin-bottom: 1rem;">Use this to populate your database if it's empty.</p>
+                        <button onclick="initDatabase()" class="btn btn-outline" style="border-color: red; color: red;">Initialize Default Data</button>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modals for Admin (Hidden) -->
+    <div id="edit-modal" class="modal-overlay hidden">
+        <!-- Dynamic content for editing projects/categories -->
+        <div class="login-box" style="text-align: left; max-width: 600px;">
+            <h3 id="modal-title" style="margin-bottom: 1rem;">Edit</h3>
+            <div id="modal-content"></div>
+            <div style="margin-top: 1.5rem; display: flex; gap: 1rem; justify-content: flex-end;">
+                <button onclick="closeModal()" class="btn btn-outline">Cancel</button>
+                <button id="modal-save-btn" class="btn btn-primary">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FIREBASE & LOGIC -->
+    <script type="module">
+        // Firebase Import
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, collection, doc, getDocs, getDoc, setDoc, addDoc, updateDoc, deleteDoc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js";
+
+        // --- 1. CONFIGURATION ---
+        const firebaseConfig = {
+          apiKey: "AIzaSyCRhddIj9E_KQS8z7Ydwq3fQGivTZ4VSpQ",
+          authDomain: "pkdesign-37288.firebaseapp.com",
+          projectId: "pkdesign-37288",
+          storageBucket: "pkdesign-37288.firebasestorage.app",
+          messagingSenderId: "412446745063",
+          appId: "1:412446745063:web:32e55ecdee6adc248bdd42",
+          measurementId: "G-80MJX1GYMQ"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const storage = getStorage(app);
+
+        // Global State
+        let categories = [];
+        let projects = [];
+        let siteContent = {};
+
+        // --- 2. AUTHENTICATION & ROUTING ---
+
+        // Check for Admin Login Request
+        function checkHash() {
+            if (window.location.hash === "#pkadmin") {
+                const user = auth.currentUser;
+                if (user) {
+                    showAdminPanel();
+                } else {
+                    document.getElementById('admin-login-modal').classList.remove('hidden');
+                }
+            } else {
+                document.getElementById('admin-login-modal').classList.add('hidden');
+                document.getElementById('admin-panel').classList.add('hidden');
+                document.getElementById('public-view').classList.remove('hidden');
+            }
+        }
+        window.addEventListener('hashchange', checkHash);
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                console.log("Admin logged in");
+                if (window.location.hash === "#pkadmin") {
+                    document.getElementById('admin-login-modal').classList.add('hidden');
+                    showAdminPanel();
+                }
+            } else {
+                console.log("No user");
+            }
+        });
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            const errorMsg = document.getElementById('login-error');
+
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                errorMsg.innerText = "";
+            } catch (error) {
+                errorMsg.innerText = "Invalid credentials. Try again.";
+                console.error(error);
+            }
+        });
+
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            signOut(auth);
+            window.location.hash = "";
+            window.location.reload();
+        });
+
+        function showAdminPanel() {
+            document.getElementById('public-view').classList.add('hidden');
+            document.getElementById('admin-panel').classList.remove('hidden');
+            loadAdminData();
+        }
+
+        // --- 3. UI LOGIC (ADMIN) ---
+        window.switchTab = (tabId) => {
+            document.querySelectorAll('.admin-section').forEach(el => el.classList.remove('active'));
+            document.getElementById('tab-' + tabId).classList.add('active');
+
+            document.querySelectorAll('.sidebar-nav-btn').forEach(el => el.classList.remove('active'));
+            // Find button with onclick matching tabId
+            // Simpler: just clear all and re-add logic if needed, or rely on event target.
+            // For now, let's just hack the button styling manually or fix the selector
+            const btns = document.querySelectorAll('.sidebar-nav-btn');
+            // Mapping tabId to index is brittle.
+            // Let's iterate
+            btns.forEach(btn => {
+                if(btn.getAttribute('onclick').includes(tabId)) {
+                    btn.classList.add('active');
+                }
+            });
+        };
+
+        // Expose functions to window for onclick
+        window.closeModal = () => {
+            document.getElementById('edit-modal').classList.add('hidden');
+        };
+
+        // --- 4. DATA MANAGEMENT ---
+
+        window.initDatabase = async () => {
+            if (!confirm("This will overwrite/initialize the database with default data. Are you sure?")) return;
+
+            try {
+                // 1. Site Content
+                await setDoc(doc(db, "siteContent", "hero"), {
+                    title: "Design. Build. Inspire.",
+                    subtitle: "Creating digital experiences that matter.",
+                    ctaText: "Let's Talk",
+                    ctaLink: "#contact"
+                });
+
+                await setDoc(doc(db, "siteContent", "about"), {
+                    bio: "I am a passionate designer focused on creating intuitive and beautiful digital experiences. With over 5 years of experience, I help brands tell their story through design.",
+                    stats: [
+                        { label: "Years Exp", value: "5+" },
+                        { label: "Projects", value: "50+" },
+                        { label: "Clients", value: "30+" },
+                        { label: "Awards", value: "12" }
+                    ],
+                    skills: ["Figma", "Photoshop", "React", "Webflow", "UI/UX", "Branding"]
+                });
+
+                // 2. Categories
+                // Note: ideally we check if they exist to avoid duplicates, but for init we assume fresh.
+                const defaultCats = ["Branding", "UI/UX", "Motion", "Print"];
+                for (const cat of defaultCats) {
+                    await addDoc(collection(db, "categories"), {
+                        name: cat,
+                        order: defaultCats.indexOf(cat),
+                        createdAt: serverTimestamp()
+                    });
+                }
+
+                // 3. Sample Project
+                await addDoc(collection(db, "projects"), {
+                    title: "Modern FinTech App",
+                    category: "UI/UX",
+                    description: "A complete redesign of a banking application focused on user experience and accessibility.",
+                    imageUrl: "https://images.unsplash.com/photo-1563986768609-322da13575f3?auto=format&fit=crop&q=80&w=1000",
+                    featured: true,
+                    createdAt: serverTimestamp()
+                });
+
+                // 4. Settings (for API Key)
+                await setDoc(doc(db, "settings", "global"), {
+                    googleApiKey: ""
+                });
+
+                alert("Database initialized successfully!");
+                location.reload();
+            } catch (error) {
+                console.error("Error initializing DB:", error);
+                alert("Error: " + error.message);
+            }
+        };
+
+        // --- 6. ADMIN LOGIC ---
+
+        window.loadAdminData = async () => {
+            console.log("Loading admin data...");
+            try {
+                // 1. Hero
+                const heroDoc = await getDoc(doc(db, "siteContent", "hero"));
+                if (heroDoc.exists()) {
+                    const data = heroDoc.data();
+                    document.getElementById('admin-hero-title').value = data.title || "";
+                    document.getElementById('admin-hero-subtitle').value = data.subtitle || "";
+                    document.getElementById('admin-hero-cta').value = data.ctaText || "";
+                }
+
+                // 2. About
+                const aboutDoc = await getDoc(doc(db, "siteContent", "about"));
+                if (aboutDoc.exists()) {
+                    const data = aboutDoc.data();
+                    document.getElementById('admin-about-bio').value = data.bio || "";
+                }
+
+                // 3. Settings
+                const settingsDoc = await getDoc(doc(db, "settings", "global"));
+                if (settingsDoc.exists()) {
+                     const data = settingsDoc.data();
+                     if(document.getElementById('admin-api-key')) {
+                        document.getElementById('admin-api-key').value = data.googleApiKey || "";
+                     }
+                }
+
+                // Load Categories and Projects for other tabs
+                await loadAdminCategories();
+                await loadAdminProjects();
+                await loadAdminMessages();
+
+            } catch (error) {
+                console.error("Error loading admin data:", error);
+            }
+        };
+
+        window.saveHero = async () => {
+            try {
+                await updateDoc(doc(db, "siteContent", "hero"), {
+                    title: document.getElementById('admin-hero-title').value,
+                    subtitle: document.getElementById('admin-hero-subtitle').value,
+                    ctaText: document.getElementById('admin-hero-cta').value
+                });
+                alert("Hero section updated!");
+                loadPublicData();
+            } catch (e) { console.error(e); alert("Error saving"); }
+        };
+
+        window.saveAbout = async () => {
+            try {
+                await updateDoc(doc(db, "siteContent", "about"), {
+                    bio: document.getElementById('admin-about-bio').value
+                });
+                alert("About section updated!");
+                loadPublicData();
+            } catch (e) { console.error(e); alert("Error saving"); }
+        };
+
+        window.saveSettings = async () => {
+             try {
+                await setDoc(doc(db, "settings", "global"), {
+                    googleApiKey: document.getElementById('admin-api-key').value
+                }, { merge: true });
+                alert("Settings updated!");
+            } catch (e) { console.error(e); alert("Error saving settings"); }
+        };
+
+        // --- 9. MESSAGES MANAGEMENT ---
+
+        async function loadAdminMessages() {
+            const list = document.getElementById('admin-messages-list');
+            list.innerHTML = "Loading...";
+            const q = query(collection(db, "messages"), orderBy("createdAt", "desc"));
+            const snapshot = await getDocs(q);
+            list.innerHTML = "";
+
+            if (snapshot.empty) {
+                list.innerHTML = "<p style='color:var(--text-muted);'>No messages yet.</p>";
+                return;
+            }
+
+            snapshot.forEach(doc => {
+                const msg = doc.data();
+                const item = document.createElement('div');
+                item.className = 'admin-card';
+                // Simple read/unread style
+                item.style.borderLeft = msg.read ? "4px solid transparent" : "4px solid var(--primary)";
+
+                item.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;">
+                        <strong>${msg.name}</strong>
+                        <span style="font-size:0.8rem; color:var(--text-muted);">${msg.createdAt ? new Date(msg.createdAt.toDate()).toLocaleDateString() : 'Just now'}</span>
+                    </div>
+                    <div style="font-size:0.9rem; color:var(--primary); margin-bottom:0.5rem;">${msg.email}</div>
+                    <p style="white-space:pre-wrap; color:var(--text-muted);">${msg.message}</p>
+                    <div style="margin-top:1rem; display:flex; gap:0.5rem; justify-content:flex-end;">
+                        ${!msg.read ? `<button onclick="markAsRead('${doc.id}')" class="btn btn-outline" style="font-size:0.8rem;">Mark Read</button>` : ''}
+                        <button onclick="deleteMessage('${doc.id}')" class="btn btn-outline" style="color:red; border-color:red; font-size:0.8rem;">Delete</button>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        window.markAsRead = async (id) => {
+            try {
+                await updateDoc(doc(db, "messages", id), { read: true });
+                loadAdminMessages();
+            } catch (e) { console.error(e); }
+        };
+
+        window.deleteMessage = async (id) => {
+            if(!confirm("Delete this message?")) return;
+            try {
+                await deleteDoc(doc(db, "messages", id));
+                loadAdminMessages();
+            } catch (e) { alert("Error deleting"); }
+        };
+
+        // --- 7. CATEGORY MANAGEMENT ---
+
+        async function loadAdminCategories() {
+            const list = document.getElementById('admin-category-list');
+            list.innerHTML = "Loading...";
+            const q = query(collection(db, "categories"), orderBy("order"));
+            const snapshot = await getDocs(q);
+            list.innerHTML = "";
+
+            categories = []; // Update global state for project dropdowns
+
+            snapshot.forEach(doc => {
+                const cat = doc.data();
+                categories.push({ id: doc.id, ...cat });
+
+                const item = document.createElement('div');
+                item.className = 'admin-card';
+                item.style.padding = "1rem";
+                item.style.display = "flex";
+                item.style.justifyContent = "space-between";
+                item.style.alignItems = "center";
+                item.innerHTML = `
+                    <span><strong>${cat.name}</strong> (Order: ${cat.order})</span>
+                    <div>
+                        <button onclick="deleteCategory('${doc.id}')" class="btn btn-outline" style="color:red; border-color:red; padding: 0.25rem 0.75rem;">Delete</button>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        window.showAddCategoryModal = () => {
+            const modal = document.getElementById('edit-modal');
+            const content = document.getElementById('modal-content');
+            document.getElementById('modal-title').innerText = "Add Category";
+
+            content.innerHTML = `
+                <div class="form-group">
+                    <label class="form-label">Category Name</label>
+                    <input type="text" id="cat-name" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Order (Number)</label>
+                    <input type="number" id="cat-order" class="form-input" value="0">
+                </div>
+            `;
+
+            document.getElementById('modal-save-btn').onclick = saveCategory;
+            modal.classList.remove('hidden');
+        };
+
+        async function saveCategory() {
+            const name = document.getElementById('cat-name').value;
+            const order = Number(document.getElementById('cat-order').value);
+
+            try {
+                await addDoc(collection(db, "categories"), { name, order, createdAt: serverTimestamp() });
+                closeModal();
+                loadAdminCategories();
+                loadPublicData(); // Refresh public
+            } catch (e) { alert("Error saving category"); console.error(e); }
+        }
+
+        window.deleteCategory = async (id) => {
+            if(!confirm("Delete this category?")) return;
+            try {
+                await deleteDoc(doc(db, "categories", id));
+                loadAdminCategories();
+                loadPublicData();
+            } catch (e) { alert("Error deleting"); }
+        };
+
+
+        // --- 8. PROJECT MANAGEMENT & AI ---
+
+        async function loadAdminProjects() {
+            const list = document.getElementById('admin-project-list');
+            list.innerHTML = "Loading...";
+            const q = query(collection(db, "projects"), orderBy("createdAt", "desc"));
+            const snapshot = await getDocs(q);
+            list.innerHTML = "";
+
+            snapshot.forEach(doc => {
+                const p = doc.data();
+                const item = document.createElement('div');
+                item.className = 'project-card';
+                item.style.background = '#f8fafc';
+                item.innerHTML = `
+                    <div style="height:150px; background:#e2e8f0; overflow:hidden;">
+                        <img src="${p.imageUrl}" style="width:100%; height:100%; object-fit:cover;">
+                    </div>
+                    <div style="padding:1rem;">
+                        <h4 style="margin-bottom:0.5rem;">${p.title}</h4>
+                        <div style="display:flex; gap:0.5rem; margin-top:1rem;">
+                            <button onclick="editProject('${doc.id}')" class="btn btn-outline" style="padding:0.25rem 0.5rem; font-size:0.8rem;">Edit</button>
+                            <button onclick="deleteProject('${doc.id}')" class="btn btn-outline" style="color:red; border-color:red; padding:0.25rem 0.5rem; font-size:0.8rem;">Del</button>
+                        </div>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        window.showAddProjectModal = () => {
+             renderProjectForm();
+             document.getElementById('modal-save-btn').onclick = () => saveProject(null);
+             document.getElementById('edit-modal').classList.remove('hidden');
+        };
+
+        window.editProject = async (id) => {
+            const docSnap = await getDoc(doc(db, "projects", id));
+            if(!docSnap.exists()) return;
+            const data = docSnap.data();
+            renderProjectForm(data);
+            document.getElementById('modal-save-btn').onclick = () => saveProject(id);
+            document.getElementById('edit-modal').classList.remove('hidden');
+        }
+
+        function renderProjectForm(data = {}) {
+            document.getElementById('modal-title').innerText = data.title ? "Edit Project" : "New Project";
+            const catsOptions = categories.map(c => `<option value="${c.name}" ${data.category === c.name ? 'selected' : ''}>${c.name}</option>`).join('');
+
+            document.getElementById('modal-content').innerHTML = `
+                <div class="form-group">
+                    <label class="form-label">Title</label>
+                    <input type="text" id="p-title" class="form-input" value="${data.title || ''}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Category</label>
+                    <select id="p-category" class="form-input">
+                        ${catsOptions}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Image</label>
+                    <div style="display:flex; flex-direction:column; gap:0.5rem;">
+                        <input type="text" id="p-img-url" class="form-input" placeholder="Paste Image URL" value="${data.imageUrl || ''}">
+                        <div style="text-align:center; color:var(--text-muted); font-size:0.8rem;">- OR -</div>
+                        <input type="file" id="p-img-file" class="form-input">
+                        <button type="button" class="btn btn-outline" id="upload-btn" onclick="uploadImage()">Upload to Storage</button>
+                        <span id="upload-status" style="font-size:0.8rem; color:green;"></span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea id="p-desc" class="form-input" style="min-height:100px;">${data.description || ''}</textarea>
+                    <button type="button" class="btn btn-outline" onclick="generateAIDescription(event)" style="margin-top:0.5rem; width:100%;">
+                        <i class="ph ph-sparkle"></i> Generate with AI
+                    </button>
+                </div>
+                <div class="form-group">
+                    <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+                        <input type="checkbox" id="p-featured" ${data.featured ? 'checked' : ''}> Featured Project
+                    </label>
+                </div>
+            `;
+        }
+
+        window.uploadImage = async () => {
+            const file = document.getElementById('p-img-file').files[0];
+            if (!file) { alert("Select a file first"); return; }
+
+            const status = document.getElementById('upload-status');
+            status.innerText = "Uploading...";
+
+            try {
+                const storageRef = ref(storage, 'projects/' + Date.now() + '_' + file.name);
+                await uploadBytes(storageRef, file);
+                const url = await getDownloadURL(storageRef);
+                document.getElementById('p-img-url').value = url;
+                status.innerText = "Upload Complete!";
+            } catch (e) {
+                console.error(e);
+                status.innerText = "Error uploading.";
+            }
+        };
+
+        window.generateAIDescription = async (event) => {
+            const title = document.getElementById('p-title').value;
+            const category = document.getElementById('p-category').value;
+
+            if(!title) { alert("Enter a title first."); return; }
+
+            const btn = event.target.closest('button');
+            const originalText = btn.innerHTML;
+            btn.innerText = "Generating...";
+
+            try {
+                const settingsDoc = await getDoc(doc(db, "settings", "global"));
+                const key = settingsDoc.exists() ? settingsDoc.data().googleApiKey : null;
+
+                if (!key) { throw new Error("No API Key found in Settings. Please save one in the Settings tab."); }
+
+                const prompt = `Write a compelling, professional project description for a ${category} portfolio project titled '${title}'. Focus on the problem and solution. Keep it under 60 words.`;
+
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${key}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                });
+
+                const data = await response.json();
+                if(data.error) throw new Error(data.error.message);
+
+                const text = data.candidates[0].content.parts[0].text;
+                document.getElementById('p-desc').value = text;
+
+            } catch (e) {
+                alert("AI Error: " + e.message);
+            } finally {
+                btn.innerHTML = originalText;
+            }
+        };
+
+        async function saveProject(id) {
+            const title = document.getElementById('p-title').value;
+            const category = document.getElementById('p-category').value;
+            const imageUrl = document.getElementById('p-img-url').value;
+            const description = document.getElementById('p-desc').value;
+            const featured = document.getElementById('p-featured').checked;
+
+            const data = { title, category, imageUrl, description, featured };
+
+            try {
+                if (id) {
+                    await updateDoc(doc(db, "projects", id), data);
+                } else {
+                    data.createdAt = serverTimestamp();
+                    await addDoc(collection(db, "projects"), data);
+                }
+                closeModal();
+                loadAdminProjects();
+                loadPublicData();
+            } catch (e) { alert("Error saving project"); console.error(e); }
+        }
+
+        window.deleteProject = async (id) => {
+            if(!confirm("Delete this project?")) return;
+            try {
+                await deleteDoc(doc(db, "projects", id));
+                loadAdminProjects();
+                loadPublicData();
+            } catch (e) { alert("Error deleting"); }
+        };
+
+        // --- 5. PUBLIC VIEW LOGIC ---
+
+        async function loadPublicData() {
+            try {
+                // 1. Hero
+                const heroDoc = await getDoc(doc(db, "siteContent", "hero"));
+                if (heroDoc.exists()) {
+                    const data = heroDoc.data();
+                    document.getElementById('hero-title').innerText = data.title || "Design. Build. Inspire.";
+                    document.getElementById('hero-subtitle').innerText = data.subtitle || "Creating digital experiences that matter.";
+                    const cta = document.getElementById('hero-cta');
+                    cta.innerHTML = `${data.ctaText} <i class="ph ph-arrow-right"></i>`;
+                    cta.href = data.ctaLink || "#contact";
+                    if(data.ctaHidden) cta.classList.add('hidden');
+                    else cta.classList.remove('hidden');
+                }
+
+                // 2. About
+                const aboutDoc = await getDoc(doc(db, "siteContent", "about"));
+                if (aboutDoc.exists()) {
+                    const data = aboutDoc.data();
+                    document.getElementById('about-text').innerText = data.bio || "";
+
+                    const skillsList = document.getElementById('skills-list');
+                    skillsList.innerHTML = (data.skills || []).map(skill =>
+                        `<span style="display:inline-block; background:#e2e8f0; padding:0.25rem 0.75rem; border-radius:99px; margin:0.25rem; font-size:0.875rem;">${skill}</span>`
+                    ).join('');
+
+                    const statsGrid = document.getElementById('stats-grid');
+                    statsGrid.innerHTML = (data.stats || []).map(stat =>
+                        `<div class="stat-card">
+                            <span class="stat-number">${stat.value}</span>
+                            <span class="stat-label">${stat.label}</span>
+                         </div>`
+                    ).join('');
+                }
+
+                // 3. Categories
+                const catQuery = query(collection(db, "categories"), orderBy("order"));
+                const catSnapshot = await getDocs(catQuery);
+                categories = [];
+                const filterNav = document.getElementById('category-filters');
+                // Keep "All" button
+                filterNav.innerHTML = '<button class="filter-btn active" onclick="filterProjects(\'all\')">All</button>';
+
+                catSnapshot.forEach(doc => {
+                    const cat = { id: doc.id, ...doc.data() };
+                    categories.push(cat);
+                    const btn = document.createElement('button');
+                    btn.className = 'filter-btn';
+                    btn.innerText = cat.name;
+                    btn.onclick = () => filterProjects(cat.name);
+                    filterNav.appendChild(btn);
+                });
+
+                // 4. Projects
+                const projQuery = query(collection(db, "projects"), orderBy("createdAt", "desc"));
+                const projSnapshot = await getDocs(projQuery);
+                projects = [];
+                projSnapshot.forEach(doc => {
+                    projects.push({ id: doc.id, ...doc.data() });
+                });
+                renderProjects(projects);
+
+            } catch (error) {
+                console.error("Error loading public data:", error);
+            }
+        }
+
+        window.filterProjects = (catName) => {
+            // Update buttons
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.innerText === catName || (catName === 'all' && btn.innerText === 'All')) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+
+            // Filter logic
+            if (catName === 'all') {
+                renderProjects(projects);
+            } else {
+                const filtered = projects.filter(p => p.category === catName);
+                renderProjects(filtered);
+            }
+        };
+
+        function renderProjects(projList) {
+            const grid = document.getElementById('projects-grid');
+            grid.innerHTML = projList.map(p => `
+                <div class="project-card fade-in">
+                    <img src="${p.imageUrl}" class="project-img" alt="${p.title}" loading="lazy">
+                    <div class="project-info">
+                        <span class="project-cat">${p.category}</span>
+                        <h3 class="project-title">${p.title}</h3>
+                        <p class="project-desc">${p.description}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- 10. CONTACT FORM ---
+
+        document.getElementById('contact-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            const originalText = btn.innerText;
+            btn.innerText = "Sending...";
+            btn.disabled = true;
+
+            const name = document.getElementById('contact-name').value;
+            const email = document.getElementById('contact-email').value;
+            const message = document.getElementById('contact-message').value;
+
+            try {
+                await addDoc(collection(db, "messages"), {
+                    name, email, message,
+                    read: false,
+                    createdAt: serverTimestamp()
+                });
+                alert("Message sent successfully!");
+                e.target.reset();
+            } catch (e) {
+                console.error(e);
+                alert("Error sending message. Please try again.");
+            } finally {
+                btn.innerText = originalText;
+                btn.disabled = false;
+            }
+        });
+
+        // Placeholder for initialization
+        console.log("App Initialized");
+
+        // Initial Public Load
+        loadPublicData();
+        checkHash();
+
+        // Set Footer Year
+        document.getElementById('year').innerText = new Date().getFullYear();
+
+    </script>
+</body>
+</html>
