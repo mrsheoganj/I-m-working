@@ -1,40 +1,36 @@
-// public/js/firebase-config.js
-
-// CONFIGURATION: Replace this object with your own Firebase project configuration
-// You can find this in your Firebase Console -> Project Settings -> General -> Your apps
+// Your web app's Firebase configuration
 const firebaseConfig = {
-    apiKey: "YOUR_API_KEY",
-    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-    projectId: "YOUR_PROJECT_ID",
-    storageBucket: "YOUR_PROJECT_ID.appspot.com",
-    messagingSenderId: "YOUR_SENDER_ID",
-    appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyBKI1fMyefIcFhH-PxUpXEuGRzPnL1eGJc",
+  authDomain: "pkdesign-2026.firebaseapp.com",
+  projectId: "pkdesign-2026",
+  storageBucket: "pkdesign-2026.firebasestorage.app",
+  messagingSenderId: "815625733208",
+  appId: "1:815625733208:web:686a3f99c5d69e7950362d",
+  measurementId: "G-LYJZQXQE19"
 };
 
-let app;
-let auth;
-let db;
+let app, auth, db, storage, analytics;
 
 export async function initFirebase() {
-    const { initializeApp, getAuth, getFirestore } = window.firebaseModules;
+    // Wait for the window.firebaseModules to be available (loaded from index.html)
+    if (!window.firebaseModules) {
+        console.error("Firebase modules not loaded from index.html");
+        return;
+    }
+
+    const { initializeApp, getAuth, getFirestore, getStorage, getAnalytics } = window.firebaseModules;
 
     try {
-        // Check if config is still default placeholders
-        if (firebaseConfig.apiKey === "YOUR_API_KEY") {
-            console.warn("Firebase config is missing. App will run in DEMO MODE.");
-            return false;
-        }
-
         app = initializeApp(firebaseConfig);
         auth = getAuth(app);
         db = getFirestore(app);
-
+        storage = getStorage(app);
+        analytics = getAnalytics(app);
         console.log("Firebase initialized successfully");
-        return true;
     } catch (error) {
         console.error("Error initializing Firebase:", error);
-        return false;
+        // Fallback to nulls, app handles this as "Demo Mode" check failure or explicit error
     }
 }
 
-export { app, auth, db };
+export { app, auth, db, storage, analytics };

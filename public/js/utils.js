@@ -26,3 +26,9 @@ export function escapeHtml(unsafe) {
          .replace(/"/g, "&quot;")
          .replace(/'/g, "&#039;");
 }
+
+export function renderIcons() {
+    if (window.lucide) {
+        window.lucide.createIcons();
+    }
+}

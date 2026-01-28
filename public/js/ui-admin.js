@@ -1,485 +1,734 @@
 import { getState } from './state.js';
-import { formatDate, escapeHtml, generateId } from './utils.js';
-import { login, logout } from './auth.js';
-import { updateSiteContent, addProject, updateProject, deleteProject, addGalleryImage, deleteGalleryImage } from './db.js';
+import { logout } from './auth.js';
+import {
+    addProject, updateProject, deleteProject,
+    addGalleryImage, deleteGalleryImage,
+    updateSiteContent, subscribeMessages, uploadFile
+} from './db.js';
+import { renderIcons, escapeHtml, formatDate } from './utils.js';
+
+let activeTab = 'dashboard';
+let editingId = null; // ID of item being edited (or null for new)
 
 export function renderLogin(container) {
     container.innerHTML = `
-        <div class="flex min-h-screen items-center justify-center bg-muted/40 px-4">
-            <div class="mx-auto w-full max-w-sm space-y-6 rounded-lg border bg-background p-6 shadow-lg">
+        <div class="flex min-h-screen items-center justify-center bg-background">
+            <div class="w-full max-w-sm space-y-6 p-6 border rounded-xl bg-card shadow-lg animate-fade-in-up">
                 <div class="space-y-2 text-center">
-                    <h1 class="text-3xl font-bold">Admin Login</h1>
-                    <p class="text-muted-foreground">Enter your credentials to access the dashboard.</p>
+                    <div class="inline-flex items-center justify-center rounded-lg bg-primary/10 p-3 mb-2">
+                        <i data-lucide="lock" class="h-6 w-6 text-primary"></i>
+                    </div>
+                    <h1 class="text-2xl font-bold tracking-tight">Admin Access</h1>
+                    <p class="text-muted-foreground text-sm">Enter your credentials to manage your portfolio.</p>
                 </div>
                 <form id="login-form" class="space-y-4">
                     <div class="space-y-2">
-                        <label class="text-sm font-medium" for="email">Email</label>
-                        <input id="email" type="email" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2" placeholder="admin@example.com" required>
+                        <label class="text-sm font-medium">Email</label>
+                        <input type="email" id="email" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" placeholder="admin@example.com" required>
                     </div>
                     <div class="space-y-2">
-                        <label class="text-sm font-medium" for="password">Password</label>
-                        <input id="password" type="password" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2" required>
+                        <label class="text-sm font-medium">Password</label>
+                        <input type="password" id="password" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" placeholder="••••••••" required>
                     </div>
-                    <button type="submit" class="inline-flex h-10 w-full items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground ring-offset-background transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50">
+                    <button type="submit" class="w-full inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
                         Sign In
                     </button>
-                    <p id="login-error" class="text-sm text-red-500 text-center hidden"></p>
+                    <p id="login-error" class="text-sm text-destructive text-center hidden"></p>
+                    <div class="text-center text-xs text-muted-foreground mt-4">
+                        Demo: admin@example.com / password
+                    </div>
                 </form>
-                <div class="text-center text-xs text-muted-foreground">
-                    <p>Demo: admin@example.com / password</p>
+            </div>
+        </div>
+    `;
+
+    // Attach Login Listener
+    import('./auth.js').then(({ login }) => {
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const btn = e.target.querySelector('button');
+            const errorEl = document.getElementById('login-error');
+
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="animate-spin mr-2"></i> Signing in...`;
+            renderIcons();
+
+            const result = await login(email, password);
+            if (!result.success) {
+                errorEl.textContent = result.error;
+                errorEl.classList.remove('hidden');
+                btn.disabled = false;
+                btn.textContent = 'Sign In';
+            }
+            // If success, router will handle redirect based on state change
+        });
+    });
+    renderIcons();
+}
+
+export function renderAdmin(container) {
+    // Layout
+    container.innerHTML = `
+        <div class="flex min-h-screen bg-muted/10">
+            <!-- Sidebar -->
+            <aside class="hidden md:flex w-64 flex-col border-r bg-card text-card-foreground">
+                <div class="p-6 border-b flex items-center gap-2">
+                    <i data-lucide="layout-dashboard" class="h-6 w-6 text-primary"></i>
+                    <span class="font-bold text-lg">Admin Panel</span>
+                </div>
+                <nav class="flex-1 p-4 space-y-1">
+                    ${renderSidebarItem('dashboard', 'layout-grid', 'Dashboard')}
+                    ${renderSidebarItem('projects', 'briefcase', 'Projects')}
+                    ${renderSidebarItem('gallery', 'image', 'Gallery')}
+                    ${renderSidebarItem('content', 'file-text', 'Site Content')}
+                    ${renderSidebarItem('settings', 'settings', 'Settings')}
+                </nav>
+                <div class="p-4 border-t">
+                    <button id="logout-btn" class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-all hover:bg-muted hover:text-foreground">
+                        <i data-lucide="log-out" class="h-4 w-4"></i>
+                        Logout
+                    </button>
+                </div>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="flex-1 flex flex-col h-screen overflow-hidden">
+                <!-- Mobile Header -->
+                <header class="md:hidden h-16 border-b flex items-center justify-between px-4 bg-card">
+                    <span class="font-bold">Admin Panel</span>
+                    <button id="mobile-menu-btn" class="p-2">
+                        <i data-lucide="menu" class="h-6 w-6"></i>
+                    </button>
+                </header>
+
+                <div class="flex-1 overflow-y-auto p-4 md:p-8" id="admin-content-area">
+                    <!-- Dynamic Content -->
+                </div>
+            </main>
+        </div>
+    `;
+
+    renderContent();
+    attachGlobalListeners();
+    renderIcons();
+}
+
+function renderSidebarItem(id, icon, label) {
+    const isActive = activeTab === id;
+    return `
+        <button class="nav-item flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all ${isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}" data-tab="${id}">
+            <i data-lucide="${icon}" class="h-4 w-4"></i>
+            ${label}
+        </button>
+    `;
+}
+
+function renderContent() {
+    const container = document.getElementById('admin-content-area');
+    if (!container) return;
+
+    const state = getState();
+
+    switch(activeTab) {
+        case 'dashboard':
+            container.innerHTML = renderDashboard(state);
+            break;
+        case 'projects':
+            container.innerHTML = renderProjects(state);
+            break;
+        case 'gallery':
+            container.innerHTML = renderGallery(state);
+            break;
+        case 'content':
+            container.innerHTML = renderContentForm(state);
+            break;
+        case 'settings':
+            container.innerHTML = renderSettings(state);
+            break;
+    }
+    attachContentListeners();
+    renderIcons();
+}
+
+// --- View Renderers ---
+
+function renderDashboard(state) {
+    const projectCount = state.projects?.length || 0;
+    const galleryCount = state.gallery?.length || 0;
+
+    // We need to fetch messages for stats
+    // Ideally we subscribe, but for now we just show placeholders or demo
+
+    return `
+        <div class="space-y-8 animate-fade-in-up">
+            <div>
+                <h2 class="text-3xl font-bold tracking-tight">Dashboard</h2>
+                <p class="text-muted-foreground">Overview of your portfolio activity.</p>
+            </div>
+
+            <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <div class="rounded-xl border bg-card text-card-foreground shadow p-6">
+                    <div class="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <h3 class="tracking-tight text-sm font-medium">Total Projects</h3>
+                        <i data-lucide="folder" class="h-4 w-4 text-muted-foreground"></i>
+                    </div>
+                    <div class="text-2xl font-bold">${projectCount}</div>
+                </div>
+                <div class="rounded-xl border bg-card text-card-foreground shadow p-6">
+                    <div class="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <h3 class="tracking-tight text-sm font-medium">Gallery Images</h3>
+                        <i data-lucide="image" class="h-4 w-4 text-muted-foreground"></i>
+                    </div>
+                    <div class="text-2xl font-bold">${galleryCount}</div>
+                </div>
+                 <div class="rounded-xl border bg-card text-card-foreground shadow p-6">
+                    <div class="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <h3 class="tracking-tight text-sm font-medium">Messages</h3>
+                        <i data-lucide="mail" class="h-4 w-4 text-muted-foreground"></i>
+                    </div>
+                    <div class="text-2xl font-bold" id="msg-count">-</div>
+                </div>
+            </div>
+
+            <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+                <div class="col-span-4 rounded-xl border bg-card text-card-foreground shadow">
+                    <div class="p-6">
+                         <h3 class="font-semibold leading-none tracking-tight">Recent Messages</h3>
+                         <p class="text-sm text-muted-foreground mt-2">Latest inquiries from your contact form.</p>
+                    </div>
+                    <div class="p-6 pt-0" id="recent-messages-list">
+                        <div class="text-sm text-muted-foreground">Loading messages...</div>
+                    </div>
+                </div>
+                 <div class="col-span-3 rounded-xl border bg-card text-card-foreground shadow p-6">
+                    <h3 class="font-semibold mb-4">Quick Actions</h3>
+                    <div class="space-y-2">
+                        <button class="w-full justify-start text-left bg-primary/10 hover:bg-primary/20 text-primary px-4 py-2 rounded-md transition-colors" onclick="document.querySelector('[data-tab=projects]').click()">
+                            Add New Project
+                        </button>
+                        <button class="w-full justify-start text-left bg-secondary hover:bg-secondary/80 px-4 py-2 rounded-md transition-colors" onclick="window.open('#', '_blank')">
+                            View Live Site
+                        </button>
+                    </div>
+                 </div>
+            </div>
+        </div>
+    `;
+}
+
+function renderProjects(state) {
+    if (editingId) {
+        const project = editingId === 'new' ? {} : state.projects.find(p => p.id === editingId);
+        return renderProjectForm(project);
+    }
+
+    return `
+        <div class="space-y-6 animate-fade-in-up">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-3xl font-bold tracking-tight">Projects</h2>
+                    <p class="text-muted-foreground">Manage your case studies and work.</p>
+                </div>
+                <button id="add-project-btn" class="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow hover:bg-primary/90">
+                    <i data-lucide="plus" class="mr-2 h-4 w-4"></i> Add New
+                </button>
+            </div>
+
+            <div class="rounded-md border bg-card">
+                <div class="relative w-full overflow-auto">
+                    <table class="w-full caption-bottom text-sm">
+                        <thead class="[&_tr]:border-b">
+                            <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
+                                <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Image</th>
+                                <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Title</th>
+                                <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Category</th>
+                                <th class="h-12 px-4 text-right align-middle font-medium text-muted-foreground">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="[&_tr:last-child]:border-0">
+                            ${state.projects.map(p => `
+                                <tr class="border-b transition-colors hover:bg-muted/50">
+                                    <td class="p-4 align-middle">
+                                        <img src="${p.imageUrl}" class="h-10 w-16 object-cover rounded-md bg-muted">
+                                    </td>
+                                    <td class="p-4 align-middle font-medium">${escapeHtml(p.title)}</td>
+                                    <td class="p-4 align-middle">${escapeHtml(p.category)}</td>
+                                    <td class="p-4 align-middle text-right">
+                                        <button class="edit-btn p-2 hover:bg-muted rounded-md" data-id="${p.id}"><i data-lucide="pencil" class="h-4 w-4"></i></button>
+                                        <button class="delete-btn p-2 hover:bg-destructive/10 hover:text-destructive rounded-md" data-id="${p.id}"><i data-lucide="trash-2" class="h-4 w-4"></i></button>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                    ${state.projects.length === 0 ? '<div class="p-8 text-center text-muted-foreground">No projects yet.</div>' : ''}
                 </div>
             </div>
         </div>
     `;
-
-    document.getElementById('login-form').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const email = document.getElementById('email').value;
-        const password = document.getElementById('password').value;
-        const btn = e.target.querySelector('button');
-        const err = document.getElementById('login-error');
-
-        btn.disabled = true;
-        btn.innerText = "Signing in...";
-        err.classList.add('hidden');
-
-        const result = await login(email, password);
-
-        if (result.success) {
-            window.location.hash = '#admin';
-        } else {
-            err.textContent = result.error;
-            err.classList.remove('hidden');
-            btn.disabled = false;
-            btn.innerText = "Sign In";
-        }
-    });
 }
 
-export function renderAdmin(container, route) {
-    const state = getState();
-    // Re-initialize icons if needed, but usually done by layout render
+function renderProjectForm(project = {}) {
+    const isNew = !project.id;
+    return `
+        <div class="space-y-6 animate-fade-in-up max-w-3xl mx-auto">
+            <div class="flex items-center gap-4">
+                <button id="cancel-edit-btn" class="p-2 hover:bg-muted rounded-full">
+                    <i data-lucide="arrow-left" class="h-5 w-5"></i>
+                </button>
+                <h2 class="text-2xl font-bold tracking-tight">${isNew ? 'New Project' : 'Edit Project'}</h2>
+            </div>
 
-    // Parse sub-route
-    // #admin, #admin/projects, #admin/gallery, #admin/settings
-    let contentHtml = '';
-    const subRoute = route.replace('#admin', '');
+            <form id="project-form" class="space-y-8">
+                <div class="rounded-xl border bg-card text-card-foreground shadow p-6 space-y-6">
+                    <div class="grid gap-4 md:grid-cols-2">
+                        <div class="space-y-2">
+                            <label class="text-sm font-medium">Title</label>
+                            <input type="text" name="title" value="${escapeHtml(project.title || '')}" required class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-sm font-medium">Category</label>
+                            <input type="text" name="category" value="${escapeHtml(project.category || '')}" placeholder="e.g. Web App" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+                        </div>
+                    </div>
 
-    if (subRoute === '' || subRoute === '/') {
-        contentHtml = renderDashboardHome(state);
-    } else if (subRoute.startsWith('/projects')) {
-        contentHtml = renderProjectManager(state);
-    } else if (subRoute.startsWith('/gallery')) {
-        contentHtml = renderGalleryManager(state);
-    } else if (subRoute.startsWith('/settings')) {
-        contentHtml = renderSettings(state);
+                    <!-- Image Input with Tabs -->
+                    <div class="space-y-2">
+                        <label class="text-sm font-medium">Project Image</label>
+                        <div class="tabs flex gap-4 border-b mb-4">
+                            <button type="button" class="img-tab-btn pb-2 border-b-2 border-primary font-medium text-primary" data-mode="url">Image URL</button>
+                            <button type="button" class="img-tab-btn pb-2 border-b-2 border-transparent text-muted-foreground" data-mode="upload">Upload</button>
+                        </div>
+
+                        <div id="img-input-url">
+                            <input type="url" name="imageUrl" value="${escapeHtml(project.imageUrl || '')}" placeholder="https://..." class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+                        </div>
+                        <div id="img-input-upload" class="hidden">
+                            <input type="file" id="file-upload" accept="image/*" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm file:mr-4 file:py-1 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90">
+                            <p class="text-xs text-muted-foreground mt-1">File will be uploaded upon saving.</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="text-sm font-medium">Description</label>
+                        <textarea name="description" rows="3" class="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm">${escapeHtml(project.description || '')}</textarea>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="text-sm font-medium">Tools Used</label>
+                        <input type="text" name="toolsUsed" value="${escapeHtml(project.toolsUsed || '')}" placeholder="React, Node.js, etc." class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+                    </div>
+                </div>
+
+                <!-- Case Study Details -->
+                <div class="rounded-xl border bg-card text-card-foreground shadow p-6 space-y-6">
+                    <div class="flex items-center justify-between">
+                         <h3 class="font-semibold">Case Study Details</h3>
+                         <button type="button" class="text-sm text-primary flex items-center gap-1 hover:underline">
+                            <i data-lucide="sparkles" class="h-3 w-3"></i> Generate with AI
+                         </button>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="space-y-2">
+                            <label class="text-sm font-medium">The Problem</label>
+                            <textarea name="problem" rows="3" class="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm">${escapeHtml(project.problem || '')}</textarea>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-sm font-medium">The Solution</label>
+                            <textarea name="solution" rows="3" class="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm">${escapeHtml(project.solution || '')}</textarea>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-sm font-medium">The Outcome</label>
+                            <textarea name="outcome" rows="3" class="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm">${escapeHtml(project.outcome || '')}</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-4">
+                    <button type="button" id="cancel-form-btn" class="px-4 py-2 text-sm font-medium hover:bg-muted rounded-md">Cancel</button>
+                    <button type="submit" class="inline-flex items-center justify-center rounded-md bg-primary px-8 py-2 text-sm font-medium text-primary-foreground shadow hover:bg-primary/90">
+                        Save Project
+                    </button>
+                </div>
+            </form>
+        </div>
+    `;
+}
+
+function renderGallery(state) {
+    // Similar to projects list but for gallery
+    // Simplified for brevity, same pattern as Projects
+     if (editingId) {
+        // Assume gallery edit form is needed, but for now lets keep it simple: Add/Delete only, no edit for gallery images often needed except title
+        // I'll skip full edit form for gallery unless requested, usually just upload.
+        // Let's make "Add" a simple modal or use the same form pattern.
+        // Actually, let's reuse the form pattern but simpler.
+        return renderGalleryForm(editingId === 'new' ? {} : state.gallery.find(g => g.id === editingId));
     }
 
-    container.innerHTML = `
-        <div class="flex min-h-screen w-full flex-col bg-muted/40 lg:flex-row">
-            <!-- Sidebar -->
-            ${renderSidebar(subRoute)}
-
-            <!-- Main Content -->
-            <div class="flex flex-col flex-1 gap-4 p-4 lg:gap-6 lg:p-6 min-w-0 overflow-auto">
-                ${contentHtml}
-            </div>
-        </div>
-    `;
-
-    if (window.lucide) window.lucide.createIcons();
-    attachAdminListeners(container, subRoute);
-}
-
-function renderSidebar(currentRoute) {
-    const isActive = (path) => (currentRoute === path || (path === '/' && currentRoute === '')) ? 'bg-muted text-primary' : 'text-muted-foreground hover:text-primary';
-
     return `
-    <aside class="hidden border-r bg-background lg:block lg:w-64 lg:shrink-0 lg:h-screen lg:sticky lg:top-0">
-        <div class="flex h-14 items-center border-b px-6 lg:h-[60px]">
-            <a class="flex items-center gap-2 font-semibold" href="#">
-                <i data-lucide="package-2" class="h-6 w-6"></i>
-                <span class="">Admin Panel</span>
-            </a>
+        <div class="space-y-6 animate-fade-in-up">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-3xl font-bold tracking-tight">Gallery</h2>
+                    <p class="text-muted-foreground">Manage your photo collection.</p>
+                </div>
+                <button id="add-gallery-btn" class="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow hover:bg-primary/90">
+                    <i data-lucide="plus" class="mr-2 h-4 w-4"></i> Add Image
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                ${state.gallery.map(img => `
+                    <div class="group relative rounded-lg overflow-hidden border bg-background aspect-square">
+                        <img src="${img.imageUrl}" class="w-full h-full object-cover transition-transform group-hover:scale-105">
+                        <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2">
+                             <span class="text-white text-sm font-medium px-2 text-center">${escapeHtml(img.title || 'Untitled')}</span>
+                             <button class="delete-gallery-btn p-2 bg-destructive text-white rounded-full hover:bg-destructive/90" data-id="${img.id}">
+                                <i data-lucide="trash-2" class="h-4 w-4"></i>
+                             </button>
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+             ${state.gallery.length === 0 ? '<div class="p-8 text-center text-muted-foreground">No images yet.</div>' : ''}
         </div>
-        <nav class="grid items-start px-4 text-sm font-medium lg:px-6 py-4 gap-2">
-            <a href="#admin" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-all ${isActive('/')}">
-                <i data-lucide="home" class="h-4 w-4"></i>
-                Dashboard
-            </a>
-            <a href="#admin/projects" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-all ${isActive('/projects')}">
-                <i data-lucide="folder" class="h-4 w-4"></i>
-                Projects
-            </a>
-            <a href="#admin/gallery" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-all ${isActive('/gallery')}">
-                <i data-lucide="image" class="h-4 w-4"></i>
-                Gallery
-            </a>
-            <a href="#admin/settings" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-all ${isActive('/settings')}">
-                <i data-lucide="settings" class="h-4 w-4"></i>
-                Settings
-            </a>
-            <button id="logout-btn" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-all text-muted-foreground hover:text-red-500 mt-auto">
-                <i data-lucide="log-out" class="h-4 w-4"></i>
-                Logout
-            </button>
-        </nav>
-    </aside>
-    <!-- Mobile Nav (simplified) -->
-    <div class="lg:hidden p-4 border-b bg-background flex justify-between items-center">
-        <span class="font-bold">Admin Panel</span>
-        <div class="flex gap-4 text-sm">
-             <a href="#admin">Home</a>
-             <a href="#admin/projects">Proj</a>
-             <a href="#admin/gallery">Gal</a>
-             <a href="#admin/settings">Set</a>
-             <a href="#" id="logout-btn-mobile" class="text-red-500">Out</a>
-        </div>
-    </div>
     `;
 }
 
-function renderDashboardHome(state) {
+function renderGalleryForm(image = {}) {
+     return `
+        <div class="space-y-6 animate-fade-in-up max-w-xl mx-auto">
+            <div class="flex items-center gap-4">
+                <button id="cancel-edit-btn" class="p-2 hover:bg-muted rounded-full">
+                    <i data-lucide="arrow-left" class="h-5 w-5"></i>
+                </button>
+                <h2 class="text-2xl font-bold tracking-tight">Add Image</h2>
+            </div>
+
+            <form id="gallery-form" class="space-y-6 rounded-xl border bg-card text-card-foreground shadow p-6">
+                <div class="space-y-2">
+                    <label class="text-sm font-medium">Title</label>
+                    <input type="text" name="title" required class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+                </div>
+                 <div class="space-y-2">
+                    <label class="text-sm font-medium">Category</label>
+                    <input type="text" name="category" placeholder="Nature, Urban, etc." class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+                </div>
+
+                 <div class="space-y-2">
+                    <label class="text-sm font-medium">Image Source</label>
+                    <div class="tabs flex gap-4 border-b mb-4">
+                        <button type="button" class="img-tab-btn pb-2 border-b-2 border-primary font-medium text-primary" data-mode="url">Image URL</button>
+                        <button type="button" class="img-tab-btn pb-2 border-b-2 border-transparent text-muted-foreground" data-mode="upload">Upload</button>
+                    </div>
+                    <div id="img-input-url">
+                        <input type="url" name="imageUrl" placeholder="https://..." class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+                    </div>
+                    <div id="img-input-upload" class="hidden">
+                        <input type="file" id="file-upload" accept="image/*" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm file:mr-4 file:py-1 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90">
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-4">
+                    <button type="submit" class="w-full inline-flex items-center justify-center rounded-md bg-primary px-8 py-2 text-sm font-medium text-primary-foreground shadow hover:bg-primary/90">
+                        Add to Gallery
+                    </button>
+                </div>
+            </form>
+        </div>
+    `;
+}
+
+function renderContentForm(state) {
+    const content = state.siteContent || {};
     return `
-    <div class="flex items-center">
-        <h1 class="text-lg font-semibold md:text-2xl">Dashboard</h1>
-    </div>
-    <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <div class="rounded-xl border bg-card text-card-foreground shadow-sm p-6">
-            <div class="flex flex-row items-center justify-between space-y-0 pb-2">
-                <h3 class="tracking-tight text-sm font-medium">Total Projects</h3>
-                <i data-lucide="folder" class="h-4 w-4 text-muted-foreground"></i>
-            </div>
-            <div class="text-2xl font-bold">${state.projects.length}</div>
-        </div>
-        <div class="rounded-xl border bg-card text-card-foreground shadow-sm p-6">
-            <div class="flex flex-row items-center justify-between space-y-0 pb-2">
-                <h3 class="tracking-tight text-sm font-medium">Gallery Images</h3>
-                <i data-lucide="image" class="h-4 w-4 text-muted-foreground"></i>
-            </div>
-            <div class="text-2xl font-bold">${state.gallery.length}</div>
-        </div>
-    </div>
-    <div class="rounded-xl border bg-card text-card-foreground shadow-sm mt-4 p-6">
-        <h3 class="font-semibold leading-none tracking-tight mb-4">Quick Actions</h3>
-        <div class="flex gap-4">
-            <a href="#admin/projects" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 py-2">
-                Manage Projects
-            </a>
-            <a href="#" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium border border-input bg-background hover:bg-accent hover:text-accent-foreground h-9 px-4 py-2">
-                View Site
-            </a>
-        </div>
-    </div>
+         <div class="space-y-6 animate-fade-in-up max-w-3xl mx-auto">
+            <h2 class="text-3xl font-bold tracking-tight">Site Content</h2>
+            <form id="content-form" class="space-y-8">
+                 <div class="rounded-xl border bg-card text-card-foreground shadow p-6 space-y-6">
+                    <h3 class="font-semibold border-b pb-2">Hero Section</h3>
+                    <div class="grid gap-4">
+                        <div class="space-y-2">
+                            <label class="text-sm font-medium">Hero Title</label>
+                            <input type="text" name="heroTitle" value="${escapeHtml(content.heroTitle || '')}" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-sm font-medium">Subtitle</label>
+                            <input type="text" name="heroSubtitle" value="${escapeHtml(content.heroSubtitle || '')}" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+                        </div>
+                    </div>
+                 </div>
+
+                 <div class="rounded-xl border bg-card text-card-foreground shadow p-6 space-y-6">
+                    <h3 class="font-semibold border-b pb-2">About Section</h3>
+                    <div class="space-y-2">
+                        <label class="text-sm font-medium">Bio Text</label>
+                        <textarea name="aboutText" rows="4" class="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm">${escapeHtml(content.aboutText || '')}</textarea>
+                    </div>
+                 </div>
+
+                 <div class="flex justify-end">
+                    <button type="submit" class="inline-flex items-center justify-center rounded-md bg-primary px-8 py-2 text-sm font-medium text-primary-foreground shadow hover:bg-primary/90">
+                        Save Changes
+                    </button>
+                 </div>
+            </form>
+         </div>
     `;
 }
 
 function renderSettings(state) {
-    const content = state.siteContent || {};
     return `
-    <div class="flex items-center justify-between">
-        <h1 class="text-lg font-semibold md:text-2xl">Site Settings</h1>
-        <button id="save-settings" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 py-2">
-            Save Changes
-        </button>
-    </div>
-    <div class="grid gap-6">
-        <div class="rounded-xl border bg-card text-card-foreground shadow-sm p-6">
-            <h3 class="text-lg font-semibold mb-4">Hero Section</h3>
-            <div class="grid gap-4">
-                <div class="grid gap-2">
-                    <label class="text-sm font-medium">Title</label>
-                    <input id="set-heroTitle" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value="${escapeHtml(content.heroTitle || '')}">
+        <div class="space-y-6 animate-fade-in-up max-w-3xl mx-auto">
+             <h2 class="text-3xl font-bold tracking-tight">Settings</h2>
+
+             <div class="rounded-xl border bg-card text-card-foreground shadow p-6 space-y-6">
+                <div class="flex items-center justify-between">
+                    <div class="space-y-0.5">
+                        <h3 class="font-medium">Maintenance Mode</h3>
+                        <p class="text-sm text-muted-foreground">Disable public access to the site.</p>
+                    </div>
+                    <div class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 bg-input">
+                        <span class="pointer-events-none block h-5 w-5 rounded-full bg-background shadow-lg ring-0 transition-transform duration-200 ease-in-out translate-x-0"></span>
+                    </div>
                 </div>
-                <div class="grid gap-2">
-                    <label class="text-sm font-medium">Subtitle</label>
-                    <input id="set-heroSubtitle" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value="${escapeHtml(content.heroSubtitle || '')}">
+                 <div class="flex items-center justify-between">
+                    <div class="space-y-0.5">
+                        <h3 class="font-medium">Dark Mode Default</h3>
+                        <p class="text-sm text-muted-foreground">Set default theme for new visitors.</p>
+                    </div>
+                    <div class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 bg-primary">
+                        <span class="pointer-events-none block h-5 w-5 rounded-full bg-background shadow-lg ring-0 transition-transform duration-200 ease-in-out translate-x-5"></span>
+                    </div>
                 </div>
-                <div class="grid gap-2">
-                    <label class="text-sm font-medium">CTA Link</label>
-                    <input id="set-ctaLink" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value="${escapeHtml(content.ctaLink || '')}">
-                </div>
-            </div>
+             </div>
         </div>
-        <div class="rounded-xl border bg-card text-card-foreground shadow-sm p-6">
-            <h3 class="text-lg font-semibold mb-4">About Section</h3>
-            <div class="grid gap-4">
-                <div class="grid gap-2">
-                    <label class="text-sm font-medium">About Text</label>
-                    <textarea id="set-aboutText" class="flex min-h-[100px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm">${escapeHtml(content.aboutText || '')}</textarea>
-                </div>
-                <div class="grid gap-2">
-                    <label class="text-sm font-medium">Image URL</label>
-                    <input id="set-aboutImageUrl" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value="${escapeHtml(content.aboutImageUrl || '')}">
-                </div>
-            </div>
-        </div>
-    </div>
     `;
 }
 
-function renderGalleryManager(state) {
-    return `
-    <div class="flex items-center justify-between">
-        <h1 class="text-lg font-semibold md:text-2xl">Gallery Manager</h1>
-        <button id="add-image-btn" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 py-2">
-            <i data-lucide="plus" class="mr-2 h-4 w-4"></i> Add Image
-        </button>
-    </div>
 
-    <!-- Add Form (Hidden) -->
-    <div id="add-gallery-form" class="hidden rounded-xl border bg-card text-card-foreground shadow-sm p-6 mb-6">
-        <h3 class="font-semibold mb-4">New Image</h3>
-        <form class="grid gap-4">
-            <input id="new-img-title" placeholder="Image Title" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
-            <input id="new-img-url" placeholder="Image URL (https://...)" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
-            <div class="flex gap-2">
-                <button type="submit" class="bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 py-2 rounded-md text-sm font-medium">Add</button>
-                <button type="button" id="cancel-gallery" class="border border-input hover:bg-accent h-9 px-4 py-2 rounded-md text-sm font-medium">Cancel</button>
-            </div>
-        </form>
-    </div>
+// --- Logic / Listeners ---
 
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        ${state.gallery.map(img => `
-            <div class="relative group rounded-lg overflow-hidden border bg-muted aspect-square">
-                <img src="${img.imageUrl}" class="object-cover w-full h-full">
-                <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                    <button class="delete-img-btn text-white hover:text-red-400" data-id="${img.id}">
-                        <i data-lucide="trash-2" class="h-6 w-6"></i>
-                    </button>
-                </div>
-                <div class="absolute bottom-0 left-0 right-0 p-2 bg-black/50 text-white text-xs truncate">
-                    ${escapeHtml(img.title)}
-                </div>
-            </div>
-        `).join('')}
-    </div>
-    `;
-}
-
-function renderProjectManager(state) {
-    return `
-    <div class="flex items-center justify-between">
-        <h1 class="text-lg font-semibold md:text-2xl">Projects</h1>
-        <button id="add-project-btn" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 py-2">
-            <i data-lucide="plus" class="mr-2 h-4 w-4"></i> New Project
-        </button>
-    </div>
-
-    <!-- Project Form (Hidden by default, used for both Add and Edit) -->
-    <div id="project-form-container" class="hidden rounded-xl border bg-card text-card-foreground shadow-sm p-6 mb-6">
-        <h3 id="project-form-title" class="font-semibold mb-4">Add/Edit Project</h3>
-        <form id="project-form" class="grid gap-4">
-            <input type="hidden" id="p-id">
-            <div class="grid gap-2">
-                <label class="text-sm font-medium">Title</label>
-                <input id="p-title" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" required>
-            </div>
-            <div class="grid gap-2">
-                <label class="text-sm font-medium">Description</label>
-                <textarea id="p-desc" class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm" required></textarea>
-            </div>
-            <div class="grid md:grid-cols-2 gap-4">
-                <div class="grid gap-2">
-                    <label class="text-sm font-medium">Image URL</label>
-                    <input id="p-img" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" required>
-                </div>
-                <div class="grid gap-2">
-                    <label class="text-sm font-medium">Tools (comma separated)</label>
-                    <input id="p-tools" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
-                </div>
-            </div>
-            <div class="grid gap-2">
-                <label class="text-sm font-medium">Problem</label>
-                <textarea id="p-prob" class="flex min-h-[60px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"></textarea>
-            </div>
-             <div class="grid gap-2">
-                <label class="text-sm font-medium">Solution</label>
-                <textarea id="p-sol" class="flex min-h-[60px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"></textarea>
-            </div>
-            <div class="flex gap-2 justify-end">
-                <button type="button" id="cancel-project" class="border border-input hover:bg-accent h-9 px-4 py-2 rounded-md text-sm font-medium">Cancel</button>
-                <button type="submit" class="bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 py-2 rounded-md text-sm font-medium">Save Project</button>
-            </div>
-        </form>
-    </div>
-
-    <div class="rounded-md border">
-        <div class="relative w-full overflow-auto">
-            <table class="w-full caption-bottom text-sm text-left">
-                <thead class="[&_tr]:border-b">
-                    <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
-                        <th class="h-12 px-4 align-middle font-medium text-muted-foreground">Title</th>
-                        <th class="h-12 px-4 align-middle font-medium text-muted-foreground">Tools</th>
-                        <th class="h-12 px-4 align-middle font-medium text-muted-foreground text-right">Actions</th>
-                    </tr>
-                </thead>
-                <tbody class="[&_tr:last-child]:border-0">
-                    ${state.projects.map(p => `
-                        <tr class="border-b transition-colors hover:bg-muted/50">
-                            <td class="p-4 align-middle font-medium">${escapeHtml(p.title)}</td>
-                            <td class="p-4 align-middle">${escapeHtml(p.toolsUsed || '')}</td>
-                            <td class="p-4 align-middle text-right">
-                                <button class="edit-project-btn inline-flex items-center justify-center rounded-md text-sm font-medium h-8 w-8 hover:bg-accent hover:text-accent-foreground" data-id="${p.id}">
-                                    <i data-lucide="pencil" class="h-4 w-4"></i>
-                                </button>
-                                <button class="delete-project-btn inline-flex items-center justify-center rounded-md text-sm font-medium h-8 w-8 hover:bg-accent hover:text-destructive" data-id="${p.id}">
-                                    <i data-lucide="trash" class="h-4 w-4"></i>
-                                </button>
-                            </td>
-                        </tr>
-                    `).join('')}
-                </tbody>
-            </table>
-        </div>
-    </div>
-    `;
-}
-
-function attachAdminListeners(container, subRoute) {
-    // Logout
-    const logoutBtn = container.querySelector('#logout-btn');
-    if (logoutBtn) logoutBtn.addEventListener('click', logout);
-    const logoutBtnMobile = container.querySelector('#logout-btn-mobile');
-    if (logoutBtnMobile) logoutBtnMobile.addEventListener('click', logout);
-
-    // Settings Save
-    const saveSettingsBtn = container.querySelector('#save-settings');
-    if (saveSettingsBtn) {
-        saveSettingsBtn.addEventListener('click', async () => {
-            saveSettingsBtn.innerText = 'Saving...';
-            saveSettingsBtn.disabled = true;
-
-            const data = {
-                heroTitle: document.getElementById('set-heroTitle').value,
-                heroSubtitle: document.getElementById('set-heroSubtitle').value,
-                ctaLink: document.getElementById('set-ctaLink').value,
-                aboutText: document.getElementById('set-aboutText').value,
-                aboutImageUrl: document.getElementById('set-aboutImageUrl').value,
-            };
-
-            await updateSiteContent(data);
-
-            saveSettingsBtn.innerText = 'Saved!';
-            setTimeout(() => {
-                saveSettingsBtn.innerText = 'Save Changes';
-                saveSettingsBtn.disabled = false;
-            }, 2000);
-        });
-    }
-
-    // Gallery Actions
-    const addImgBtn = container.querySelector('#add-image-btn');
-    const addGalleryForm = container.querySelector('#add-gallery-form');
-    const cancelGallery = container.querySelector('#cancel-gallery');
-
-    if (addImgBtn) {
-        addImgBtn.addEventListener('click', () => {
-            addGalleryForm.classList.remove('hidden');
-        });
-    }
-    if (cancelGallery) {
-        cancelGallery.addEventListener('click', () => {
-            addGalleryForm.classList.add('hidden');
-        });
-    }
-
-    const galleryForm = addGalleryForm?.querySelector('form');
-    if (galleryForm) {
-        galleryForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const title = document.getElementById('new-img-title').value;
-            const url = document.getElementById('new-img-url').value;
-            if(title && url) {
-                await addGalleryImage({ title, imageUrl: url, order: Date.now() });
-                // Form clears and closes? Or just clears.
-                addGalleryForm.classList.add('hidden');
-            }
-        });
-    }
-
-    const deleteImgBtns = container.querySelectorAll('.delete-img-btn');
-    deleteImgBtns.forEach(btn => {
-        btn.addEventListener('click', async () => {
-            if(confirm('Delete this image?')) {
-                await deleteGalleryImage(btn.dataset.id);
-            }
-        });
-    });
-
-    // Project Actions
-    const addProjectBtn = container.querySelector('#add-project-btn');
-    const projectFormContainer = container.querySelector('#project-form-container');
-    const projectForm = container.querySelector('#project-form');
-    const cancelProject = container.querySelector('#cancel-project');
-    const formTitle = container.querySelector('#project-form-title');
-
-    // Helper to open form
-    const openProjectForm = (project = null) => {
-        projectFormContainer.classList.remove('hidden');
-        if (project) {
-            formTitle.textContent = "Edit Project";
-            document.getElementById('p-id').value = project.id;
-            document.getElementById('p-title').value = project.title;
-            document.getElementById('p-desc').value = project.description;
-            document.getElementById('p-img').value = project.imageUrl;
-            document.getElementById('p-tools').value = project.toolsUsed || '';
-            document.getElementById('p-prob').value = project.problem || '';
-            document.getElementById('p-sol').value = project.solution || '';
-        } else {
-            formTitle.textContent = "New Project";
-            projectForm.reset();
-            document.getElementById('p-id').value = '';
-        }
-    };
-
-    if (addProjectBtn) {
-        addProjectBtn.addEventListener('click', () => openProjectForm());
-    }
-    if (cancelProject) {
-        cancelProject.addEventListener('click', () => {
-            projectFormContainer.classList.add('hidden');
-        });
-    }
-
-    if (projectForm) {
-        projectForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const id = document.getElementById('p-id').value;
-            const data = {
-                title: document.getElementById('p-title').value,
-                description: document.getElementById('p-desc').value,
-                imageUrl: document.getElementById('p-img').value,
-                toolsUsed: document.getElementById('p-tools').value,
-                problem: document.getElementById('p-prob').value,
-                solution: document.getElementById('p-sol').value,
-            };
-
-            if (id) {
-                await updateProject(id, data);
-            } else {
-                await addProject({ ...data, order: Date.now() });
-            }
-            projectFormContainer.classList.add('hidden');
-        });
-    }
-
-    const editProjectBtns = container.querySelectorAll('.edit-project-btn');
-    editProjectBtns.forEach(btn => {
+function attachGlobalListeners() {
+    // Sidebar Navigation
+    document.querySelectorAll('.nav-item').forEach(btn => {
         btn.addEventListener('click', () => {
-            const state = getState();
-            const project = state.projects.find(p => p.id === btn.dataset.id);
-            if (project) openProjectForm(project);
+            activeTab = btn.dataset.tab;
+            editingId = null; // Reset edit state when switching tabs
+            renderContent();
+
+            // Update sidebar active state
+            document.querySelectorAll('.nav-item').forEach(b => {
+                b.classList.remove('bg-primary', 'text-primary-foreground');
+                b.classList.add('text-muted-foreground');
+            });
+            btn.classList.add('bg-primary', 'text-primary-foreground');
+            btn.classList.remove('text-muted-foreground');
         });
     });
 
-    const deleteProjectBtns = container.querySelectorAll('.delete-project-btn');
-    deleteProjectBtns.forEach(btn => {
-        btn.addEventListener('click', async () => {
-            if(confirm('Delete this project?')) {
-                await deleteProject(btn.dataset.id);
-            }
+    // Logout
+    document.getElementById('logout-btn')?.addEventListener('click', async () => {
+        await logout();
+        // Router will handle redirect
+    });
+
+    // Mobile Menu
+    const mobileBtn = document.getElementById('mobile-menu-btn');
+    const sidebar = document.querySelector('aside');
+    if (mobileBtn && sidebar) {
+        mobileBtn.addEventListener('click', () => {
+            sidebar.classList.toggle('hidden');
+            sidebar.classList.toggle('absolute');
+            sidebar.classList.toggle('z-50');
+            sidebar.classList.toggle('h-full');
+            // Simple toggle for now, could be better animated
         });
+    }
+}
+
+function attachContentListeners() {
+    // Dashboard Logic
+    if (activeTab === 'dashboard') {
+         subscribeMessages((messages) => {
+             const countEl = document.getElementById('msg-count');
+             const listEl = document.getElementById('recent-messages-list');
+
+             if (countEl) countEl.textContent = messages.length;
+             if (listEl) {
+                 if (messages.length === 0) {
+                     listEl.innerHTML = '<div class="text-sm text-muted-foreground">No messages.</div>';
+                 } else {
+                     listEl.innerHTML = messages.slice(0, 5).map(m => `
+                        <div class="mb-4 grid grid-cols-[25px_1fr] items-start pb-4 last:mb-0 last:pb-0 border-b last:border-0">
+                            <span class="flex h-2 w-2 translate-y-1.5 rounded-full bg-sky-500"></span>
+                            <div class="space-y-1">
+                                <p class="text-sm font-medium leading-none">${escapeHtml(m.name)}</p>
+                                <p class="text-sm text-muted-foreground">${escapeHtml(m.message).substring(0, 40)}...</p>
+                                <p class="text-xs text-muted-foreground">${formatDate(m.timestamp)}</p>
+                            </div>
+                        </div>
+                     `).join('');
+                 }
+             }
+         });
+    }
+
+    // Projects Logic
+    if (activeTab === 'projects') {
+        document.getElementById('add-project-btn')?.addEventListener('click', () => {
+            editingId = 'new';
+            renderContent();
+        });
+
+        document.querySelectorAll('.edit-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                editingId = btn.dataset.id;
+                renderContent();
+            });
+        });
+
+        document.querySelectorAll('.delete-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                if(confirm('Are you sure?')) {
+                    await deleteProject(btn.dataset.id);
+                }
+            });
+        });
+
+        const form = document.getElementById('project-form');
+        if (form) {
+            attachFormListeners(form, async (data, file) => {
+                if (file) {
+                    const url = await uploadFile(file, 'projects');
+                    data.imageUrl = url;
+                }
+
+                if (editingId === 'new') {
+                    await addProject(data);
+                } else {
+                    await updateProject(editingId, data);
+                }
+                editingId = null;
+                renderContent();
+            });
+        }
+
+        document.getElementById('cancel-edit-btn')?.addEventListener('click', () => {
+            editingId = null;
+            renderContent();
+        });
+        document.getElementById('cancel-form-btn')?.addEventListener('click', () => {
+             editingId = null;
+             renderContent();
+        });
+    }
+
+    // Gallery Logic
+    if (activeTab === 'gallery') {
+         document.getElementById('add-gallery-btn')?.addEventListener('click', () => {
+            editingId = 'new';
+            renderContent();
+        });
+
+         document.querySelectorAll('.delete-gallery-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                if(confirm('Delete this image?')) {
+                    await deleteGalleryImage(btn.dataset.id);
+                }
+            });
+        });
+
+        const form = document.getElementById('gallery-form');
+        if (form) {
+             attachFormListeners(form, async (data, file) => {
+                if (file) {
+                    const url = await uploadFile(file, 'gallery');
+                    data.imageUrl = url;
+                }
+                await addGalleryImage(data);
+                editingId = null;
+                renderContent();
+             });
+        }
+        document.getElementById('cancel-edit-btn')?.addEventListener('click', () => {
+            editingId = null;
+            renderContent();
+        });
+    }
+
+    // Content Form Logic
+    const contentForm = document.getElementById('content-form');
+    if (contentForm) {
+        contentForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(contentForm);
+            const data = Object.fromEntries(formData.entries());
+            const btn = contentForm.querySelector('button[type=submit]');
+
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+            await updateSiteContent(data);
+            btn.textContent = 'Saved!';
+            setTimeout(() => { btn.disabled = false; btn.textContent = 'Save Changes'; }, 1000);
+        });
+    }
+}
+
+function attachFormListeners(form, submitCallback) {
+    // Tab Switching (URL vs Upload)
+    const urlTab = form.querySelector('[data-mode="url"]');
+    const uploadTab = form.querySelector('[data-mode="upload"]');
+    const urlInput = form.querySelector('#img-input-url');
+    const uploadInput = form.querySelector('#img-input-upload');
+
+    if (urlTab && uploadTab) {
+        urlTab.addEventListener('click', () => {
+            urlTab.classList.add('border-primary', 'text-primary');
+            urlTab.classList.remove('border-transparent', 'text-muted-foreground');
+            uploadTab.classList.remove('border-primary', 'text-primary');
+            uploadTab.classList.add('border-transparent', 'text-muted-foreground');
+
+            urlInput.classList.remove('hidden');
+            uploadInput.classList.add('hidden');
+        });
+
+        uploadTab.addEventListener('click', () => {
+            uploadTab.classList.add('border-primary', 'text-primary');
+            uploadTab.classList.remove('border-transparent', 'text-muted-foreground');
+            urlTab.classList.remove('border-primary', 'text-primary');
+            urlTab.classList.add('border-transparent', 'text-muted-foreground');
+
+            uploadInput.classList.remove('hidden');
+            urlInput.classList.add('hidden');
+        });
+    }
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(form);
+        const data = Object.fromEntries(formData.entries());
+
+        // Check for file
+        const fileInput = form.querySelector('#file-upload');
+        const file = (fileInput && !fileInput.parentElement.classList.contains('hidden') && fileInput.files[0]) ? fileInput.files[0] : null;
+
+        const btn = form.querySelector('button[type=submit]');
+        const originalText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Saving...';
+
+        try {
+            await submitCallback(data, file);
+        } catch (error) {
+            console.error(error);
+            alert('Error saving');
+            btn.disabled = false;
+            btn.textContent = originalText;
+        }
     });
 }

@@ -1,358 +1,417 @@
 import { getState } from './state.js';
-import { formatDate, escapeHtml } from './utils.js';
+import { renderIcons, escapeHtml, cn } from './utils.js';
 import { submitContactForm } from './db.js';
 
 export function renderPublic(container) {
     const state = getState();
+    const content = state.siteContent || {};
 
-    // If loading
-    if (!state.siteContent && state.isLoading) {
+    // Initial Loading State
+    if (state.isLoading && !content.heroTitle) {
         container.innerHTML = `
-            <div class="flex items-center justify-center min-h-screen">
-                <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-            </div>
-        `;
+            <div class="flex items-center justify-center min-h-screen bg-background text-primary">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+            </div>`;
         return;
     }
 
-    const content = state.siteContent || {};
-
     container.innerHTML = `
-        ${renderHeader(content)}
-        <main class="flex-1">
+        ${renderNavbar()}
+        <main class="flex-1 w-full flex flex-col items-center">
             ${renderHero(content)}
-            ${renderAbout(content)}
-            ${renderGallery(state.gallery)}
-            ${renderPortfolio(state.projects)}
             ${renderStats(content)}
+            ${renderAbout(content)}
+            ${renderGallery(state.gallery, content)}
+            ${renderPortfolio(state.projects, content)}
             ${renderContact(content)}
         </main>
         ${renderFooter(content)}
 
-        <!-- Modals -->
-        <div id="project-modal" class="fixed inset-0 z-50 hidden bg-background/80 backdrop-blur-sm">
-            <div class="fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 sm:rounded-lg">
-                <button id="close-project-modal" class="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
-                    <i data-lucide="x" class="h-4 w-4"></i>
-                    <span class="sr-only">Close</span>
-                </button>
-                <div id="project-modal-content"></div>
+        <!-- Modal Container -->
+        <div id="project-modal" class="fixed inset-0 z-50 hidden bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-card text-card-foreground w-full max-w-3xl rounded-xl shadow-2xl overflow-hidden border border-border relative max-h-[90vh] flex flex-col animate-fade-in-up">
+                <!-- Content injected here -->
             </div>
-        </div>
-
-        <div id="gallery-modal" class="fixed inset-0 z-50 hidden bg-black/90 backdrop-blur-sm flex items-center justify-center p-4">
-             <button id="close-gallery-modal" class="absolute right-4 top-4 z-50 text-white opacity-70 hover:opacity-100">
-                <i data-lucide="x" class="h-8 w-8"></i>
-            </button>
-            <img id="gallery-modal-image" src="" alt="" class="max-h-full max-w-full object-contain rounded-md" />
-            <p id="gallery-modal-caption" class="absolute bottom-4 left-0 right-0 text-center text-white/90 font-medium p-4 bg-black/50"></p>
         </div>
     `;
 
-    // Initialize Icons
-    if (window.lucide) {
-        window.lucide.createIcons();
-    }
-
-    // Attach Event Listeners
-    attachEventListeners(container, state);
+    attachPublicListeners(container);
+    renderIcons();
 }
 
-function renderHeader(content) {
+function renderNavbar() {
     return `
-    <header class="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div class="container flex h-14 items-center justify-between mx-auto px-4">
-            <div class="mr-4 flex">
-                <a class="mr-6 flex items-center space-x-2 font-bold" href="#">
-                    <span>${escapeHtml(content.siteName || "Portfolio")}</span>
-                </a>
-                <nav class="hidden md:flex items-center space-x-6 text-sm font-medium">
-                    <a href="#about" class="transition-colors hover:text-foreground/80 text-foreground/60">About</a>
-                    <a href="#gallery" class="transition-colors hover:text-foreground/80 text-foreground/60">Gallery</a>
-                    <a href="#portfolio" class="transition-colors hover:text-foreground/80 text-foreground/60">Projects</a>
-                    <a href="#contact" class="transition-colors hover:text-foreground/80 text-foreground/60">Contact</a>
+        <header class="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+            <div class="container mx-auto px-4 h-16 flex items-center justify-between">
+                <div class="font-bold text-xl tracking-tight">Portfolio</div>
+                <nav class="hidden md:flex gap-6 text-sm font-medium">
+                    <a href="#about" class="hover:text-primary transition-colors">About</a>
+                    <a href="#gallery" class="hover:text-primary transition-colors">Gallery</a>
+                    <a href="#portfolio" class="hover:text-primary transition-colors">Work</a>
+                    <a href="#contact" class="hover:text-primary transition-colors">Contact</a>
                 </nav>
+                <div class="flex items-center gap-4">
+                    <a href="#admin" class="text-xs font-medium bg-secondary text-secondary-foreground px-3 py-1.5 rounded-md hover:bg-secondary/80 transition-colors">
+                        Admin
+                    </a>
+                </div>
             </div>
-            <div class="flex items-center space-x-2">
-                <a href="#admin" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-9 rounded-md px-3">
-                    Admin
-                </a>
-            </div>
-        </div>
-    </header>
+        </header>
     `;
 }
 
 function renderHero(content) {
     return `
-    <section id="hero" class="container grid items-center gap-6 pb-8 pt-6 md:py-10 mx-auto px-4 min-h-[60vh]">
-        <div class="flex max-w-[980px] flex-col items-start gap-2">
-            <h1 class="text-3xl font-extrabold leading-tight tracking-tighter md:text-5xl lg:text-6xl animate-fade-in-up">
-                ${escapeHtml(content.heroTitle || "Hero Title")}
-            </h1>
-            <p class="max-w-[700px] text-lg text-muted-foreground animate-fade-in-up animation-delay-300">
-                ${escapeHtml(content.heroSubtitle || "Hero Subtitle")}
-            </p>
-        </div>
-        <div class="flex gap-4 animate-fade-in-up animation-delay-600">
-            <a href="${content.ctaLink || '#portfolio'}" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2">
-                ${escapeHtml(content.ctaText || "Check out my work")}
-            </a>
-            <a href="#contact" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2">
-                Contact Me
-            </a>
-        </div>
-    </section>
-    `;
-}
-
-function renderAbout(content) {
-    if (content.isAboutSectionVisible === false) return '';
-    return `
-    <section id="about" class="container py-12 md:py-24 lg:py-32 mx-auto px-4 border-t">
-        <div class="grid gap-12 lg:grid-cols-2 lg:gap-16 items-center">
-            <div class="space-y-4">
-                <h2 class="text-3xl font-bold tracking-tighter sm:text-4xl md:text-5xl">About Me</h2>
-                <p class="text-muted-foreground text-lg leading-relaxed">
-                    ${escapeHtml(content.aboutText || "About text goes here.").replace(/\n/g, '<br>')}
+        <section class="w-full py-24 md:py-32 lg:py-40 px-4 text-center space-y-8 max-w-4xl mx-auto">
+            <div class="space-y-4 animate-fade-in-up">
+                <h1 class="text-4xl md:text-6xl lg:text-7xl font-extrabold tracking-tighter text-foreground">
+                    ${escapeHtml(content.heroTitle || "Creative Developer")}
+                </h1>
+                <p class="text-xl md:text-2xl text-muted-foreground max-w-[700px] mx-auto">
+                    ${escapeHtml(content.heroSubtitle || "Building digital experiences that matter.")}
                 </p>
             </div>
-            ${content.aboutImageUrl ? `
-            <div class="relative aspect-square overflow-hidden rounded-xl border bg-muted shadow-xl">
-                <img src="${content.aboutImageUrl}" alt="About" class="object-cover w-full h-full transition-transform hover:scale-105 duration-500" loading="lazy" />
+            <div class="flex flex-col sm:flex-row gap-4 justify-center animate-fade-in-up animation-delay-300">
+                <a href="${content.ctaLink || '#portfolio'}" class="inline-flex h-11 items-center justify-center rounded-md bg-primary px-8 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50">
+                    ${escapeHtml(content.ctaText || "View Work")}
+                </a>
+                <a href="#contact" class="inline-flex h-11 items-center justify-center rounded-md border border-input bg-background px-8 text-sm font-medium shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50">
+                    Contact Me
+                </a>
             </div>
-            ` : ''}
-        </div>
-    </section>
-    `;
-}
-
-function renderGallery(gallery) {
-    if (!gallery || gallery.length === 0) return '';
-    return `
-    <section id="gallery" class="container py-12 md:py-24 lg:py-32 mx-auto px-4 border-t">
-        <div class="flex flex-col gap-4 mb-8">
-            <h2 class="text-3xl font-bold tracking-tighter sm:text-4xl md:text-5xl">Gallery</h2>
-            <p class="text-muted-foreground">A collection of my visual work.</p>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-            ${gallery.map(item => `
-                <div class="group relative aspect-[4/3] overflow-hidden rounded-lg border bg-muted cursor-pointer gallery-item" data-id="${item.id}">
-                    <img src="${item.imageUrl}" alt="${escapeHtml(item.title)}" class="object-cover w-full h-full transition-transform duration-300 group-hover:scale-110" loading="lazy" />
-                    <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-4">
-                        <h3 class="text-white font-medium truncate">${escapeHtml(item.title)}</h3>
-                    </div>
-                </div>
-            `).join('')}
-        </div>
-    </section>
-    `;
-}
-
-function renderPortfolio(projects) {
-    if (!projects || projects.length === 0) return '';
-    return `
-    <section id="portfolio" class="container py-12 md:py-24 lg:py-32 mx-auto px-4 border-t bg-slate-50/50 dark:bg-slate-950/50">
-        <div class="flex flex-col gap-4 mb-8">
-            <h2 class="text-3xl font-bold tracking-tighter sm:text-4xl md:text-5xl">Featured Projects</h2>
-            <p class="text-muted-foreground">Selected works and case studies.</p>
-        </div>
-        <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            ${projects.map(project => `
-                <div class="rounded-lg border bg-card text-card-foreground shadow-sm overflow-hidden flex flex-col h-full hover:shadow-lg transition-shadow">
-                    <div class="aspect-video w-full overflow-hidden bg-muted relative">
-                        <img src="${project.imageUrl}" alt="${escapeHtml(project.title)}" class="object-cover w-full h-full" loading="lazy" />
-                    </div>
-                    <div class="p-6 flex flex-col flex-1">
-                        <h3 class="text-2xl font-semibold leading-none tracking-tight mb-2">${escapeHtml(project.title)}</h3>
-                        <p class="text-sm text-muted-foreground line-clamp-2 mb-4 flex-1">${escapeHtml(project.description)}</p>
-                        <div class="flex flex-wrap gap-2 mb-4">
-                            ${project.toolsUsed ? project.toolsUsed.split(',').map(tool => `
-                                <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80">
-                                    ${escapeHtml(tool.trim())}
-                                </span>
-                            `).join('') : ''}
-                        </div>
-                        <button class="project-btn inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-9 px-3 w-full" data-id="${project.id}">
-                            View Details
-                        </button>
-                    </div>
-                </div>
-            `).join('')}
-        </div>
-    </section>
+        </section>
     `;
 }
 
 function renderStats(content) {
-    if (!content.stats || content.stats.length === 0) return '';
-    if (content.isStatsSectionVisible === false) return '';
+    const stats = content.stats || [];
+    if (!stats.length) return '';
+
     return `
-    <section class="container py-12 md:py-16 mx-auto px-4 border-t">
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-            ${content.stats.map(stat => `
-                <div class="space-y-2">
-                    <h3 class="text-4xl font-bold tracking-tighter">${escapeHtml(stat.value)}</h3>
-                    <p class="text-sm text-muted-foreground uppercase tracking-wider">${escapeHtml(stat.label)}</p>
-                </div>
-            `).join('')}
-        </div>
-    </section>
+        <section class="w-full py-12 border-y bg-muted/40">
+            <div class="container mx-auto px-4 grid grid-cols-2 md:grid-cols-3 gap-8 text-center">
+                ${stats.map(stat => `
+                    <div class="space-y-2">
+                        <div class="text-3xl md:text-4xl font-bold text-primary">${escapeHtml(stat.value)}</div>
+                        <div class="text-sm font-medium text-muted-foreground uppercase tracking-wide">${escapeHtml(stat.label)}</div>
+                    </div>
+                `).join('')}
+            </div>
+        </section>
     `;
+}
+
+function renderAbout(content) {
+    return `
+        <section id="about" class="w-full py-24 px-4 bg-background">
+            <div class="container mx-auto max-w-5xl">
+                <div class="grid md:grid-cols-2 gap-12 items-center">
+                    <div class="relative aspect-square rounded-2xl overflow-hidden bg-muted">
+                        ${content.aboutImageUrl ?
+                            `<img src="${content.aboutImageUrl}" alt="Profile" class="object-cover w-full h-full hover:scale-105 transition-transform duration-500">` :
+                            `<div class="flex items-center justify-center h-full text-muted-foreground"><i data-lucide="user" class="w-16 h-16"></i></div>`
+                        }
+                    </div>
+                    <div class="space-y-6">
+                        <h2 class="text-3xl font-bold tracking-tight">About Me</h2>
+                        <div class="prose prose-slate dark:prose-invert text-muted-foreground">
+                            <p class="leading-relaxed text-lg">
+                                ${escapeHtml(content.aboutText || "I am a passionate developer with a keen eye for design. I build clean, accessible, and performant web applications.")}
+                            </p>
+                        </div>
+                        <div class="flex gap-4 pt-4">
+                            ${content.socials?.twitter ? `<a href="${content.socials.twitter}" target="_blank" class="text-muted-foreground hover:text-primary transition-colors"><i data-lucide="twitter" class="w-6 h-6"></i></a>` : ''}
+                            ${content.socials?.linkedin ? `<a href="${content.socials.linkedin}" target="_blank" class="text-muted-foreground hover:text-primary transition-colors"><i data-lucide="linkedin" class="w-6 h-6"></i></a>` : ''}
+                            ${content.socials?.email ? `<a href="mailto:${content.socials.email}" class="text-muted-foreground hover:text-primary transition-colors"><i data-lucide="mail" class="w-6 h-6"></i></a>` : ''}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    `;
+}
+
+function renderGallery(gallery, content) {
+    if (!gallery || gallery.length === 0) return '';
+
+    // Extract unique categories
+    const categories = ['All', ...new Set(gallery.map(item => item.category).filter(Boolean))];
+
+    return `
+        <section id="gallery" class="w-full py-24 px-4 bg-muted/30">
+            <div class="container mx-auto space-y-12">
+                <div class="text-center space-y-4">
+                    <h2 class="text-3xl font-bold tracking-tight">Gallery</h2>
+                    <p class="text-muted-foreground max-w-[600px] mx-auto">A visual collection of moments and creations.</p>
+                </div>
+
+                <div class="flex justify-center gap-2 flex-wrap" id="gallery-filters">
+                    ${categories.map(cat => `
+                        <button class="gallery-filter px-4 py-2 rounded-full text-sm font-medium transition-all ${cat === 'All' ? 'bg-primary text-primary-foreground' : 'bg-background hover:bg-muted text-muted-foreground'}" data-category="${cat}">
+                            ${cat}
+                        </button>
+                    `).join('')}
+                </div>
+
+                <div class="columns-1 md:columns-2 lg:columns-3 gap-4 space-y-4" id="gallery-grid">
+                    ${renderGalleryGrid(gallery, 'All')}
+                </div>
+            </div>
+        </section>
+    `;
+}
+
+function renderGalleryGrid(items, filter) {
+    return items
+        .filter(item => filter === 'All' || item.category === filter)
+        .map(item => `
+            <div class="break-inside-avoid relative group rounded-xl overflow-hidden bg-background border shadow-sm mb-4">
+                <img src="${item.imageUrl}" alt="${escapeHtml(item.title)}" class="w-full h-auto object-cover transition-transform duration-500 group-hover:scale-105">
+                <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                    <p class="text-white font-medium transform translate-y-4 group-hover:translate-y-0 transition-transform">${escapeHtml(item.title)}</p>
+                </div>
+            </div>
+        `).join('');
+}
+
+function renderPortfolio(projects, content) {
+    if (!projects || projects.length === 0) return '';
+
+    const categories = ['All', ...new Set(projects.map(item => item.category).filter(Boolean))];
+
+    return `
+        <section id="portfolio" class="w-full py-24 px-4 bg-background">
+            <div class="container mx-auto space-y-12">
+                <div class="text-center space-y-4">
+                    <h2 class="text-3xl font-bold tracking-tight">Selected Work</h2>
+                    <p class="text-muted-foreground max-w-[600px] mx-auto">Recent projects and case studies.</p>
+                </div>
+
+                <div class="flex justify-center gap-2 flex-wrap" id="project-filters">
+                    ${categories.map(cat => `
+                        <button class="project-filter px-4 py-2 rounded-full text-sm font-medium transition-all ${cat === 'All' ? 'bg-primary text-primary-foreground' : 'bg-muted/50 hover:bg-muted text-muted-foreground'}" data-category="${cat}">
+                            ${cat}
+                        </button>
+                    `).join('')}
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-8" id="project-grid">
+                    ${renderProjectGrid(projects, 'All')}
+                </div>
+            </div>
+        </section>
+    `;
+}
+
+function renderProjectGrid(projects, filter) {
+    return projects
+        .filter(p => filter === 'All' || p.category === filter)
+        .map(project => `
+            <div class="group relative rounded-xl overflow-hidden border bg-card text-card-foreground shadow transition-all hover:shadow-lg cursor-pointer project-card" data-id="${project.id}">
+                <div class="aspect-video w-full overflow-hidden bg-muted">
+                    <img src="${project.imageUrl}" alt="${escapeHtml(project.title)}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
+                </div>
+                <div class="p-6 space-y-2">
+                    <div class="flex justify-between items-start">
+                        <h3 class="font-semibold text-xl tracking-tight group-hover:text-primary transition-colors">${escapeHtml(project.title)}</h3>
+                        <span class="text-xs font-medium bg-secondary text-secondary-foreground px-2 py-1 rounded-full">${escapeHtml(project.category || 'Project')}</span>
+                    </div>
+                    <p class="text-muted-foreground text-sm line-clamp-2">${escapeHtml(project.description)}</p>
+                </div>
+            </div>
+        `).join('');
 }
 
 function renderContact(content) {
     return `
-    <section id="contact" class="container py-12 md:py-24 lg:py-32 mx-auto px-4 border-t">
-        <div class="grid gap-8 lg:grid-cols-2">
-            <div class="space-y-4">
-                <h2 class="text-3xl font-bold tracking-tighter sm:text-4xl md:text-5xl">Get in Touch</h2>
-                <p class="text-muted-foreground">
-                    Interested in working together? Fill out the form or reach out via social media.
-                </p>
-                ${content.socials ? `
-                <div class="flex gap-4 pt-4">
-                    ${content.socials.twitter ? `<a href="${content.socials.twitter}" target="_blank" class="text-muted-foreground hover:text-foreground"><i data-lucide="twitter"></i></a>` : ''}
-                    ${content.socials.linkedin ? `<a href="${content.socials.linkedin}" target="_blank" class="text-muted-foreground hover:text-foreground"><i data-lucide="linkedin"></i></a>` : ''}
-                    ${content.socials.email ? `<a href="mailto:${content.socials.email}" class="text-muted-foreground hover:text-foreground"><i data-lucide="mail"></i></a>` : ''}
+        <section id="contact" class="w-full py-24 px-4 bg-muted/30">
+            <div class="container mx-auto max-w-xl text-center space-y-8">
+                <div class="space-y-4">
+                    <h2 class="text-3xl font-bold tracking-tight">Get in Touch</h2>
+                    <p class="text-muted-foreground">Have a project in mind? Let's talk.</p>
                 </div>
-                ` : ''}
-            </div>
-            <div class="rounded-lg border bg-card text-card-foreground shadow-sm p-6">
-                <form id="contact-form" class="space-y-4">
-                    <div class="space-y-2">
-                        <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70" for="name">Name</label>
-                        <input class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" id="name" placeholder="Your name" required>
+
+                <form id="contact-form" class="space-y-4 text-left">
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div class="space-y-2">
+                            <label class="text-sm font-medium leading-none">Name</label>
+                            <input type="text" name="name" required class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-sm font-medium leading-none">Email</label>
+                            <input type="email" name="email" required class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+                        </div>
                     </div>
                     <div class="space-y-2">
-                        <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70" for="email">Email</label>
-                        <input class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" id="email" type="email" placeholder="m@example.com" required>
+                        <label class="text-sm font-medium leading-none">Message</label>
+                        <textarea name="message" required rows="5" class="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"></textarea>
                     </div>
-                    <div class="space-y-2">
-                        <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70" for="message">Message</label>
-                        <textarea class="flex min-h-[120px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" id="message" placeholder="Your message..." required></textarea>
-                    </div>
-                    <button type="submit" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2 w-full">
+                    <button type="submit" class="w-full inline-flex items-center justify-center rounded-md bg-primary px-8 py-2.5 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50">
                         Send Message
                     </button>
                 </form>
             </div>
-        </div>
-    </section>
+        </section>
     `;
 }
 
 function renderFooter(content) {
     return `
-    <footer class="py-6 md:px-8 md:py-0 border-t">
-        <div class="container flex flex-col items-center justify-between gap-4 md:h-24 md:flex-row mx-auto px-4">
-            <p class="text-center text-sm leading-loose text-muted-foreground md:text-left">
-                Built with Vanilla HTML, CSS, JS & Firebase.
-            </p>
-        </div>
-    </footer>
+        <footer class="w-full py-6 border-t bg-background">
+            <div class="container mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-muted-foreground">
+                <p>&copy; ${new Date().getFullYear()} ${escapeHtml(content.heroTitle || "Portfolio")}. All rights reserved.</p>
+                <div class="flex gap-4">
+                    ${content.socials?.twitter ? `<a href="${content.socials.twitter}" class="hover:text-foreground">Twitter</a>` : ''}
+                    ${content.socials?.linkedin ? `<a href="${content.socials.linkedin}" class="hover:text-foreground">LinkedIn</a>` : ''}
+                </div>
+            </div>
+        </footer>
     `;
 }
 
-function attachEventListeners(container, state) {
-    // Project Modals
-    const projectBtns = container.querySelectorAll('.project-btn');
-    const projectModal = document.getElementById('project-modal');
-    const projectModalContent = document.getElementById('project-modal-content');
-    const closeProjectModal = document.getElementById('close-project-modal');
+function attachPublicListeners(container) {
+    const state = getState();
 
-    projectBtns.forEach(btn => {
+    // Gallery Filters
+    const galleryButtons = container.querySelectorAll('.gallery-filter');
+    galleryButtons.forEach(btn => {
         btn.addEventListener('click', () => {
-            const projectId = btn.dataset.id;
-            const project = state.projects.find(p => p.id === projectId);
-            if (project) {
-                projectModalContent.innerHTML = `
-                    <div class="flex flex-col gap-4">
-                        <div class="aspect-video w-full overflow-hidden rounded-md bg-muted relative">
-                             <img src="${project.imageUrl}" alt="${escapeHtml(project.title)}" class="object-cover w-full h-full" />
-                        </div>
-                        <div class="space-y-2">
-                            <h3 class="text-2xl font-bold tracking-tight">${escapeHtml(project.title)}</h3>
-                            <p class="text-muted-foreground">${escapeHtml(project.description)}</p>
-                        </div>
-                        <div class="space-y-4 text-sm text-muted-foreground">
-                            ${project.problem ? `<p><strong class="text-foreground">Problem:</strong> ${escapeHtml(project.problem)}</p>` : ''}
-                            ${project.solution ? `<p><strong class="text-foreground">Solution:</strong> ${escapeHtml(project.solution)}</p>` : ''}
-                            ${project.outcome ? `<p><strong class="text-foreground">Outcome:</strong> ${escapeHtml(project.outcome)}</p>` : ''}
-                        </div>
-                         <div class="flex flex-wrap gap-2">
-                            ${project.toolsUsed ? project.toolsUsed.split(',').map(tool => `
-                                <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold border-transparent bg-secondary text-secondary-foreground">
-                                    ${escapeHtml(tool.trim())}
-                                </span>
-                            `).join('') : ''}
-                        </div>
-                    </div>
-                `;
-                projectModal.classList.remove('hidden');
+            // Update active state
+            galleryButtons.forEach(b => {
+                b.classList.remove('bg-primary', 'text-primary-foreground');
+                b.classList.add('bg-background', 'text-muted-foreground');
+            });
+            btn.classList.remove('bg-background', 'text-muted-foreground');
+            btn.classList.add('bg-primary', 'text-primary-foreground');
+
+            // Re-render grid
+            const category = btn.dataset.category;
+            const grid = document.getElementById('gallery-grid');
+            if(grid) grid.innerHTML = renderGalleryGrid(state.gallery, category);
+        });
+    });
+
+    // Project Filters
+    const projectButtons = container.querySelectorAll('.project-filter');
+    projectButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            projectButtons.forEach(b => {
+                b.classList.remove('bg-primary', 'text-primary-foreground');
+                b.classList.add('bg-muted/50', 'text-muted-foreground');
+            });
+            btn.classList.remove('bg-muted/50', 'text-muted-foreground');
+            btn.classList.add('bg-primary', 'text-primary-foreground');
+
+            const category = btn.dataset.category;
+            const grid = document.getElementById('project-grid');
+            if(grid) {
+                grid.innerHTML = renderProjectGrid(state.projects, category);
+                // Re-attach listeners for new cards
+                attachProjectCardListeners(container, state.projects);
             }
         });
     });
 
-    if (closeProjectModal) {
-        closeProjectModal.addEventListener('click', () => {
-            projectModal.classList.add('hidden');
-        });
-    }
+    // Project Modal Trigger
+    attachProjectCardListeners(container, state.projects);
 
-    // Gallery Modal (Lightbox)
-    const galleryItems = container.querySelectorAll('.gallery-item');
-    const galleryModal = document.getElementById('gallery-modal');
-    const galleryImage = document.getElementById('gallery-modal-image');
-    const galleryCaption = document.getElementById('gallery-modal-caption');
-    const closeGallery = document.getElementById('close-gallery-modal');
-
-    galleryItems.forEach(item => {
-        item.addEventListener('click', () => {
-            const id = item.dataset.id;
-            const img = state.gallery.find(i => i.id === id);
-            if (img) {
-                galleryImage.src = img.imageUrl;
-                galleryCaption.textContent = img.title;
-                galleryModal.classList.remove('hidden');
-            }
-        });
+    // Modal Close
+    const modal = document.getElementById('project-modal');
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal || e.target.closest('.close-modal')) {
+            modal.classList.add('hidden');
+        }
     });
-
-    if (closeGallery) {
-        closeGallery.addEventListener('click', () => {
-            galleryModal.classList.add('hidden');
-        });
-    }
 
     // Contact Form
     const contactForm = document.getElementById('contact-form');
     if (contactForm) {
         contactForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const btn = contactForm.querySelector('button[type="submit"]');
-            const originalText = btn.innerText;
+            const formData = new FormData(contactForm);
+            const data = Object.fromEntries(formData.entries());
+
+            const btn = contactForm.querySelector('button');
+            const originalText = btn.innerHTML;
             btn.disabled = true;
-            btn.innerText = "Sending...";
+            btn.innerHTML = `<i data-lucide="loader-2" class="animate-spin mr-2"></i> Sending...`;
+            renderIcons();
 
-            const data = {
-                name: document.getElementById('name').value,
-                email: document.getElementById('email').value,
-                message: document.getElementById('message').value
-            };
-
-            const success = await submitContactForm(data);
-            if (success) {
-                btn.innerText = "Sent!";
+            try {
+                await submitContactForm(data);
+                btn.innerHTML = `<i data-lucide="check" class="mr-2"></i> Sent!`;
+                renderIcons();
                 contactForm.reset();
                 setTimeout(() => {
                     btn.disabled = false;
-                    btn.innerText = originalText;
-                }, 3000);
-            } else {
-                btn.innerText = "Error";
+                    btn.innerHTML = originalText;
+                }, 2000);
+            } catch (error) {
+                console.error(error);
+                btn.innerHTML = "Error";
                 btn.disabled = false;
             }
         });
     }
+}
+
+function attachProjectCardListeners(container, projects) {
+    const cards = container.querySelectorAll('.project-card');
+    cards.forEach(card => {
+        card.addEventListener('click', () => {
+            const id = card.dataset.id;
+            const project = projects.find(p => p.id === id);
+            if (project) {
+                openProjectModal(project);
+            }
+        });
+    });
+}
+
+function openProjectModal(project) {
+    const modal = document.getElementById('project-modal');
+    const content = modal.querySelector('div'); // The inner card
+
+    // Populate modal content
+    content.innerHTML = `
+        <div class="relative h-[300px] bg-muted w-full">
+            <img src="${project.imageUrl}" class="w-full h-full object-cover">
+            <button class="close-modal absolute top-4 right-4 p-2 bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <div class="p-6 md:p-8 overflow-y-auto max-h-[calc(90vh-300px)]">
+            <div class="space-y-6">
+                <div>
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="text-xs font-medium bg-secondary text-secondary-foreground px-2 py-1 rounded-full">${escapeHtml(project.category || 'Project')}</span>
+                        <span class="text-xs text-muted-foreground">${escapeHtml(project.toolsUsed || '')}</span>
+                    </div>
+                    <h2 class="text-3xl font-bold tracking-tight">${escapeHtml(project.title)}</h2>
+                </div>
+
+                <div class="prose prose-slate dark:prose-invert max-w-none">
+                    <p class="text-lg text-muted-foreground">${escapeHtml(project.description)}</p>
+
+                    ${project.problem ? `
+                        <h3 class="text-xl font-semibold mt-6 mb-2">The Problem</h3>
+                        <p>${escapeHtml(project.problem)}</p>
+                    ` : ''}
+
+                    ${project.solution ? `
+                        <h3 class="text-xl font-semibold mt-6 mb-2">The Solution</h3>
+                        <p>${escapeHtml(project.solution)}</p>
+                    ` : ''}
+
+                    ${project.outcome ? `
+                        <h3 class="text-xl font-semibold mt-6 mb-2">The Outcome</h3>
+                        <p>${escapeHtml(project.outcome)}</p>
+                    ` : ''}
+                </div>
+            </div>
+        </div>
+    `;
+
+    modal.classList.remove('hidden');
+    renderIcons();
 }
